@@ -15,6 +15,11 @@ class TestMailSender extends JavaMailSenderImpl {
         messages.addAll(List.of(sent));
     }
 
+    long deliveries(String recipient, String subject) {
+        return messages.stream().filter(message -> recipient.equals(message.getTo()[0])
+                && subject.equals(message.getSubject())).count();
+    }
+
     String latestTokenFor(String recipient) {
         return messages.stream().filter(message -> recipient.equals(message.getTo()[0]))
                 .reduce((earlier, later) -> later).orElseThrow()

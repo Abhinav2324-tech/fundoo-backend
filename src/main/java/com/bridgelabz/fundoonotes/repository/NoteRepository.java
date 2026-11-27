@@ -4,6 +4,8 @@ import com.bridgelabz.fundoonotes.model.Note;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import java.time.Instant;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -24,6 +26,20 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
             order by case when n.trashed = false and n.pinned = true then 1 else 0 end desc, n.updatedAt desc, n.id desc
             """)
     List<Note> search(Long ownerId, boolean trashed, Boolean archived, String pattern, Long labelId);
+
+    List<Note> findByOwnerIdAndTrashedFalseAndReminderAtIsNotNullOrderByReminderAtAscIdAsc(Long ownerId);
+
+    @Query("""
+            select n from Note n
+            where n.trashed = false and n.reminderSentAt is null and n.reminderAt <= :now
+              and (n.reminderRetryAt is null or n.reminderRetryAt <= :now)
+            order by n.reminderAt, n.id
+            """)
+    List<Note> findDueReminders(Instant now, Pageable limit);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select n from Note n where n.id = :noteId and n.reminderKey = :key")
+    Optional<Note> findReminderForUpdate(Long noteId, String key);
 
     Optional<Note> findByIdAndOwnerId(Long id, Long ownerId);
 

@@ -7,6 +7,8 @@ import com.bridgelabz.fundoonotes.dto.NoteDtos.Write;
 import com.bridgelabz.fundoonotes.model.Note;
 import com.bridgelabz.fundoonotes.repository.NoteRepository;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -118,6 +120,26 @@ public class NoteService {
         return view(note);
     }
 
+    @Transactional(readOnly = true)
+    public List<View> reminders(Long owner) {
+        return notes.findByOwnerIdAndTrashedFalseAndReminderAtIsNotNullOrderByReminderAtAscIdAsc(owner)
+                .stream().map(this::view).toList();
+    }
+
+    @Transactional
+    public View setReminder(Long owner, Long id, Instant at) {
+        Note note = ownedNoteForUpdate(owner, id);
+        if (note.isTrashed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Restore this note before setting a reminder.");
+        }
+        Instant now = clock.instant();
+        if (at != null && !at.isAfter(now)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a reminder time in the future.");
+        }
+        note.scheduleReminder(at, at == null ? null : UUID.randomUUID().toString(), now);
+        return view(note);
+    }
+
     private String searchPattern(String query) {
         String escaped = query.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
         return "%" + escaped + "%";
@@ -136,7 +158,7 @@ public class NoteService {
                 note.isArchived(), note.isTrashed(), note.getCreatedAt(), note.getUpdatedAt(),
                 note.getLabels().stream().map(labels::view)
                         .sorted(Comparator.comparing(com.bridgelabz.fundoonotes.dto.LabelDtos.View::name,
-                                String.CASE_INSENSITIVE_ORDER)).toList());
+                                String.CASE_INSENSITIVE_ORDER)).toList(), note.getReminderAt(), note.getReminderSentAt());
     }
 
     private String title(Write write) {

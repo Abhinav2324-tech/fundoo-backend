@@ -9,6 +9,12 @@ spring:
     open-in-view: false
   mail:
     host: localhost
+  data:
+    redis:
+      repositories:
+        enabled: false
 fundoo:
+  reminders:
+    worker-enabled: false
   web-origin: http://localhost:5173
   mail-from: notes@fundoo.local

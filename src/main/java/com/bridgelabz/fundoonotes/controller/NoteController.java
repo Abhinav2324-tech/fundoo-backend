@@ -1,6 +1,7 @@
 package com.bridgelabz.fundoonotes.controller;
 
 import com.bridgelabz.fundoonotes.dto.LabelDtos.Assignment;
+import com.bridgelabz.fundoonotes.dto.NoteDtos.Reminder;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.StateChange;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.Status;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
@@ -47,6 +48,22 @@ public class NoteController {
     public View assignLabels(@AuthenticationPrincipal Long owner, @PathVariable Long id,
                              @Valid @RequestBody Assignment request) {
         return notes.assignLabels(owner, id, request.labelIds());
+    }
+
+    @GetMapping("/reminders")
+    public List<View> reminders(@AuthenticationPrincipal Long owner) {
+        return notes.reminders(owner);
+    }
+
+    @PutMapping("/{id}/reminder")
+    public View setReminder(@AuthenticationPrincipal Long owner, @PathVariable Long id,
+                            @Valid @RequestBody Reminder request) {
+        return notes.setReminder(owner, id, request.at());
+    }
+
+    @DeleteMapping("/{id}/reminder")
+    public View clearReminder(@AuthenticationPrincipal Long owner, @PathVariable Long id) {
+        return notes.setReminder(owner, id, null);
     }
 
     @DeleteMapping("/{id}")

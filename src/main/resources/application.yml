@@ -12,6 +12,23 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+  data:
+    redis:
+      host: ${FUNDOO_REDIS_HOST:localhost}
+      port: ${FUNDOO_REDIS_PORT:6379}
+      connect-timeout: 500ms
+      timeout: 500ms
+      repositories:
+        enabled: false
+  rabbitmq:
+    host: ${FUNDOO_RABBITMQ_HOST:localhost}
+    port: ${FUNDOO_RABBITMQ_PORT:5672}
+    username: ${FUNDOO_RABBITMQ_USER:guest}
+    password: ${FUNDOO_RABBITMQ_PASSWORD:guest}
+    connection-timeout: 2s
+    listener:
+      simple:
+        default-requeue-rejected: false
   mail:
     host: ${FUNDOO_SMTP_HOST:localhost}
     port: ${FUNDOO_SMTP_PORT:1025}
@@ -27,5 +44,11 @@ logging:
   level:
     com.bridgelabz.fundoonotes: ${FUNDOO_LOG_LEVEL:INFO}
 fundoo:
+  redis:
+    enabled: ${FUNDOO_REDIS_ENABLED:false}
+  reminders:
+    worker-enabled: ${FUNDOO_REMINDER_WORKER_ENABLED:true}
+    rabbit-enabled: ${FUNDOO_RABBITMQ_ENABLED:false}
+    poll-interval: ${FUNDOO_REMINDER_POLL_INTERVAL:PT20S}
   web-origin: ${FUNDOO_WEB_ORIGIN:http://localhost:5173}
   mail-from: ${FUNDOO_MAIL_FROM:notes@fundoo.local}
