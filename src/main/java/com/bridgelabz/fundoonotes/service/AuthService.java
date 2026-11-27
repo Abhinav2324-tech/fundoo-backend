@@ -1,0 +1,106 @@
+package com.bridgelabz.fundoonotes.service;
+
+import com.bridgelabz.fundoonotes.dto.AuthDtos.Login;
+import com.bridgelabz.fundoonotes.dto.AuthDtos.Profile;
+import com.bridgelabz.fundoonotes.dto.AuthDtos.Register;
+import com.bridgelabz.fundoonotes.dto.AuthDtos.Session;
+import com.bridgelabz.fundoonotes.model.Account;
+import com.bridgelabz.fundoonotes.model.AccountToken.Purpose;
+import com.bridgelabz.fundoonotes.repository.AccountRepository;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class AuthService {
+    private static final Logger LOG = LoggerFactory.getLogger(AuthService.class);
+    private final AccountRepository accounts;
+    private final PasswordEncoder passwords;
+    private final TokenService tokens;
+    private final AccountMailer mail;
+    private final String dummyPassword;
+
+    public AuthService(AccountRepository accounts, PasswordEncoder passwords, TokenService tokens, AccountMailer mail) {
+        this.accounts = accounts;
+        this.passwords = passwords;
+        this.tokens = tokens;
+        this.mail = mail;
+        this.dummyPassword = passwords.encode("unused-internal-password-hash");
+    }
+
+    @Transactional
+    public void register(Register request) {
+        String email = normalizeEmail(request.email());
+        String hash = encodePassword(request.password());
+        Account account;
+        try {
+            account = accounts.saveAndFlush(new Account(request.displayName().strip(), email, hash));
+        } catch (DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An account already uses this email.");
+        }
+        sendVerification(account);
+        LOG.info("Registered account {}", account.getId());
+    }
+
+    @Transactional
+    public void resendVerification(String email) {
+        accounts.findByEmail(normalizeEmail(email)).filter(account -> !account.isVerified())
+                .ifPresent(this::sendVerification);
+    }
+
+    @Transactional
+    public void verify(String token) {
+        tokens.consume(token, Purpose.VERIFICATION).verify();
+    }
+
+    @Transactional
+    public Session login(Login request) {
+        Account account = accounts.findByEmail(normalizeEmail(request.email())).orElse(null);
+        String hash = account == null ? dummyPassword : account.getPasswordHash();
+        if (!validPasswordLength(request.password()) || !passwords.matches(request.password(), hash) || account == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email or password is incorrect.");
+        }
+        if (!account.isVerified()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Verify your email before signing in.");
+        }
+        String token = tokens.issue(account, Purpose.SESSION, TokenService.SESSION_LIFETIME);
+        return new Session(token, TokenService.SESSION_LIFETIME.toSeconds(), toProfile(account));
+    }
+
+    @Transactional(readOnly = true)
+    public Profile profile(Long id) {
+        return accounts.findById(id).map(this::toProfile)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to continue."));
+    }
+
+    private void sendVerification(Account account) {
+        mail.sendVerification(account.getEmail(), tokens.issue(account, Purpose.VERIFICATION, Duration.ofHours(24)));
+    }
+
+    private String normalizeEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    private String encodePassword(String password) {
+        if (!validPasswordLength(password)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a password of at most 72 UTF-8 bytes.");
+        }
+        return passwords.encode(password);
+    }
+
+    private boolean validPasswordLength(String password) {
+        return password.getBytes(StandardCharsets.UTF_8).length <= 72;
+    }
+
+    private Profile toProfile(Account account) {
+        return new Profile(account.getId(), account.getDisplayName(), account.getEmail());
+    }
+}
