@@ -1,3 +1,28 @@
 spring:
   application:
     name: fundoo-backend
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${FUNDOO_DB_URL:jdbc:h2:file:./data/fundoo;MODE=MySQL;DATABASE_TO_LOWER=TRUE}
+    username: ${FUNDOO_DB_USER:sa}
+    password: ${FUNDOO_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mail:
+    host: ${FUNDOO_SMTP_HOST:localhost}
+    port: ${FUNDOO_SMTP_PORT:1025}
+    username: ${FUNDOO_SMTP_USER:}
+    password: ${FUNDOO_SMTP_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${FUNDOO_SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${FUNDOO_SMTP_STARTTLS:false}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+fundoo:
+  web-origin: ${FUNDOO_WEB_ORIGIN:http://localhost:5173}
+  mail-from: ${FUNDOO_MAIL_FROM:notes@fundoo.local}

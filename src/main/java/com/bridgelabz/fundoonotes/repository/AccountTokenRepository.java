@@ -1,0 +1,23 @@
+package com.bridgelabz.fundoonotes.repository;
+
+import com.bridgelabz.fundoonotes.model.AccountToken;
+import com.bridgelabz.fundoonotes.model.AccountToken.Purpose;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import java.time.Instant;
+import java.util.Optional;
+
+public interface AccountTokenRepository extends JpaRepository<AccountToken, String> {
+    @Query("select t.account.id from AccountToken t where t.digest = :digest and t.purpose = :purpose and t.expiresAt > :now")
+    Optional<Long> findActiveOwner(String digest, Purpose purpose, Instant now);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AccountToken> findByDigestAndPurposeAndExpiresAtAfter(String digest, Purpose purpose, Instant now);
+
+    @Modifying
+    @Query("delete from AccountToken t where t.digest = :digest and t.purpose = :purpose")
+    void revoke(String digest, Purpose purpose);
+}
