@@ -1,0 +1,70 @@
+package com.bridgelabz.fundoonotes.model;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+
+@Entity
+@Table(name = "notes")
+public class Note {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private Long ownerId;
+
+    @Column(nullable = false, length = 200)
+    private String title;
+
+    @Column(nullable = false, columnDefinition = "text")
+    private String content;
+
+    @Column(nullable = false, length = 7)
+    private String color;
+
+    @Column(nullable = false)
+    private boolean pinned;
+
+    @Column(nullable = false)
+    private boolean archived;
+
+    @Column(nullable = false)
+    private boolean trashed;
+
+    @Column(nullable = false)
+    private Instant createdAt;
+
+    @Column(nullable = false)
+    private Instant updatedAt;
+
+    protected Note() {
+    }
+
+    public Note(Long ownerId, String title, String content, String color, Instant now) {
+        this.ownerId = ownerId;
+        this.createdAt = now;
+        edit(title, content, color, now);
+    }
+
+    public void edit(String title, String content, String color, Instant now) {
+        this.title = title;
+        this.content = content;
+        this.color = color;
+        touch(now);
+    }
+
+    private void touch(Instant now) {
+        updatedAt = now;
+    }
+
+    public Long getId() { return id; }
+    public Long getOwnerId() { return ownerId; }
+    public String getTitle() { return title; }
+    public String getContent() { return content; }
+    public String getColor() { return color; }
+    public boolean isPinned() { return pinned; }
+    public boolean isArchived() { return archived; }
+    public boolean isTrashed() { return trashed; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+}

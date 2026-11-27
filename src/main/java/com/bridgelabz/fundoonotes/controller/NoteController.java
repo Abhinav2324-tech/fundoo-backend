@@ -1,0 +1,41 @@
+package com.bridgelabz.fundoonotes.controller;
+
+import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
+import com.bridgelabz.fundoonotes.dto.NoteDtos.Write;
+import com.bridgelabz.fundoonotes.service.NoteService;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/notes")
+public class NoteController {
+    private final NoteService notes;
+
+    public NoteController(NoteService notes) {
+        this.notes = notes;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public View create(@AuthenticationPrincipal Long owner, @Valid @RequestBody Write write) {
+        return notes.create(owner, write);
+    }
+
+    @GetMapping
+    public List<View> list(@AuthenticationPrincipal Long owner) {
+        return notes.list(owner);
+    }
+
+    @GetMapping("/{id}")
+    public View get(@AuthenticationPrincipal Long owner, @PathVariable Long id) {
+        return notes.get(owner, id);
+    }
+
+    @PutMapping("/{id}")
+    public View update(@AuthenticationPrincipal Long owner, @PathVariable Long id, @Valid @RequestBody Write write) {
+        return notes.update(owner, id, write);
+    }
+}
