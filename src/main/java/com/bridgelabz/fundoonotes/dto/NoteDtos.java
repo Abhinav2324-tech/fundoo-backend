@@ -13,6 +13,11 @@ public final class NoteDtos {
             @Size(max = 20000) String content,
             @Pattern(regexp = "#[A-Fa-f0-9]{6}") String color) {}
 
+    public enum Status { ACTIVE, ARCHIVED, TRASHED }
+    public enum Action { PIN, UNPIN, ARCHIVE, UNARCHIVE, TRASH, RESTORE }
+
+    public record StateChange(@jakarta.validation.constraints.NotNull Action action) {}
+
     public record View(Long id, String title, String content, String color,
                        boolean pinned, boolean archived, boolean trashed,
                        Instant createdAt, Instant updatedAt) {}

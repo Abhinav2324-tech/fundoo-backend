@@ -1,5 +1,7 @@
 package com.bridgelabz.fundoonotes.service;
 
+import com.bridgelabz.fundoonotes.dto.NoteDtos.Action;
+import com.bridgelabz.fundoonotes.dto.NoteDtos.Status;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.Write;
 import com.bridgelabz.fundoonotes.model.Note;
@@ -42,9 +44,12 @@ public class NoteService {
     }
 
     @Transactional(readOnly = true)
-    public List<View> list(Long owner) {
-        return notes.findByOwnerIdAndTrashedAndArchivedOrderByPinnedDescUpdatedAtDescIdDesc(owner, false, false)
-                .stream().map(this::view).toList();
+    public List<View> list(Long owner, Status status) {
+        List<Note> results = status == Status.TRASHED
+                ? notes.findByOwnerIdAndTrashedTrueOrderByUpdatedAtDescIdDesc(owner)
+                : notes.findByOwnerIdAndTrashedAndArchivedOrderByPinnedDescUpdatedAtDescIdDesc(
+                        owner, false, status == Status.ARCHIVED);
+        return results.stream().map(this::view).toList();
     }
 
     @Transactional
@@ -58,6 +63,38 @@ public class NoteService {
         validateText(title, content);
         note.edit(title, content, color(write, note.getColor()), clock.instant());
         return view(note);
+    }
+
+    @Transactional
+    public View changeState(Long owner, Long id, Action action) {
+        Note note = ownedNoteForUpdate(owner, id);
+        if (note.isTrashed() && action != Action.RESTORE && action != Action.TRASH) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Restore this note before organizing it.");
+        }
+        var now = clock.instant();
+        switch (action) {
+            case PIN -> {
+                if (note.isArchived()) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Unarchive this note before pinning it.");
+                }
+                note.changePinned(true, now);
+            }
+            case UNPIN -> note.changePinned(false, now);
+            case ARCHIVE -> note.changeArchived(true, now);
+            case UNARCHIVE -> note.changeArchived(false, now);
+            case TRASH -> note.changeTrashed(true, now);
+            case RESTORE -> note.changeTrashed(false, now);
+        }
+        return view(note);
+    }
+
+    @Transactional
+    public void permanentlyDelete(Long owner, Long id) {
+        Note note = ownedNoteForUpdate(owner, id);
+        if (!note.isTrashed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Move this note to trash before deleting it.");
+        }
+        notes.delete(note);
     }
 
     private Note ownedNoteForUpdate(Long owner, Long id) {
