@@ -31,12 +31,21 @@ public class AccountMailer {
                 "/reset-password", token);
     }
 
+    public void sendReminder(String email, String title) {
+        String name = title.isBlank() ? "Untitled note" : title;
+        sendMessage(email, "Fundoo Notes reminder", "It's time to revisit your note: " + name + "\n\n" + webOrigin);
+    }
+
     private void send(String email, String subject, String instruction, String route, String token) {
+        sendMessage(email, subject, instruction + "\n\n" + webOrigin + route + "#token=" + token);
+    }
+
+    private void sendMessage(String email, String subject, String body) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(email);
         message.setSubject(subject);
-        message.setText(instruction + "\n\n" + webOrigin + route + "#token=" + token);
+        message.setText(body);
         try {
             sender.send(message);
         } catch (MailException exception) {

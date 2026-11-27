@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -31,7 +33,11 @@ public class TokenService {
 
     private final AccountRepository accounts;
 
-    public TokenService(Clock clock, AccountTokenRepository tokens, AccountRepository accounts) {
+    private final RevokedSessionCache revokedSessions;
+
+    public TokenService(Clock clock, AccountTokenRepository tokens, AccountRepository accounts,
+                        RevokedSessionCache revokedSessions) {
+        this.revokedSessions = revokedSessions;
         this.clock = clock;
         this.tokens = tokens;
         this.accounts = accounts;
@@ -51,7 +57,11 @@ public class TokenService {
         if (!validFormat(token)) {
             return Optional.empty();
         }
-        return tokens.findActiveOwner(digest(token), Purpose.SESSION, clock.instant());
+        String digest = digest(token);
+        if (revokedSessions.isRevoked(digest)) {
+            return Optional.empty();
+        }
+        return tokens.findActiveOwner(digest, Purpose.SESSION, clock.instant());
     }
 
     @Transactional
@@ -71,7 +81,15 @@ public class TokenService {
     @Transactional
     public void logout(String token) {
         if (validFormat(token)) {
-            tokens.revoke(digest(token), Purpose.SESSION);
+            String digest = digest(token);
+            if (tokens.revoke(digest, Purpose.SESSION) > 0) {
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        revokedSessions.remember(digest, SESSION_LIFETIME);
+                    }
+                });
+            }
         }
     }
 

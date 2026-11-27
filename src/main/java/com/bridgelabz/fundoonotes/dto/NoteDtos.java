@@ -19,7 +19,10 @@ public final class NoteDtos {
 
     public record StateChange(@jakarta.validation.constraints.NotNull Action action) {}
 
+    public record Reminder(@jakarta.validation.constraints.NotNull Instant at) {}
+
     public record View(Long id, String title, String content, String color,
                        boolean pinned, boolean archived, boolean trashed,
-                       Instant createdAt, Instant updatedAt, List<LabelDtos.View> labels) {}
+                       Instant createdAt, Instant updatedAt, List<LabelDtos.View> labels,
+                       Instant reminderAt, Instant reminderSentAt) {}
 }

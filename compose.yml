@@ -1,0 +1,38 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: fundoo_notes
+      MYSQL_USER: fundoo
+      MYSQL_PASSWORD: ${FUNDOO_LOCAL_DB_PASSWORD:-fundoo-local-db}
+      MYSQL_ROOT_PASSWORD: ${FUNDOO_LOCAL_ROOT_PASSWORD:-fundoo-local-root}
+    ports:
+      - "127.0.0.1:${FUNDOO_LOCAL_MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:4.1-management
+    environment:
+      RABBITMQ_DEFAULT_USER: fundoo
+      RABBITMQ_DEFAULT_PASS: ${FUNDOO_LOCAL_RABBITMQ_PASSWORD:-fundoo-local-queue}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  mysql-data:
+  rabbitmq-data:

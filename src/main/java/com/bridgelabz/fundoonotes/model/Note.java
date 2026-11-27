@@ -41,6 +41,15 @@ public class Note {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    private Instant reminderAt;
+
+    @Column(length = 36)
+    private String reminderKey;
+
+    private Instant reminderSentAt;
+
+    private Instant reminderRetryAt;
+
     @ManyToMany
     @JoinTable(name = "note_label_assignments", joinColumns = @JoinColumn(name = "note_id"),
             inverseJoinColumns = @JoinColumn(name = "label_id"))
@@ -96,6 +105,32 @@ public class Note {
     public Set<Label> getLabels() {
         return labels;
     }
+
+    public void scheduleReminder(Instant when, String key, Instant now) {
+        reminderAt = when;
+        reminderKey = key;
+        reminderSentAt = null;
+        reminderRetryAt = null;
+        touch(now);
+    }
+
+    public boolean isReminderDue(Instant now) {
+        return !trashed && reminderAt != null && reminderSentAt == null && !reminderAt.isAfter(now)
+                && (reminderRetryAt == null || !reminderRetryAt.isAfter(now));
+    }
+
+    public void markReminderSent(Instant now) {
+        reminderSentAt = now;
+        reminderRetryAt = null;
+    }
+
+    public void deferReminder(Instant retryAt) {
+        reminderRetryAt = retryAt;
+    }
+
+    public Instant getReminderAt() { return reminderAt; }
+    public Instant getReminderSentAt() { return reminderSentAt; }
+    public String getReminderKey() { return reminderKey; }
 
     private void touch(Instant now) {
         updatedAt = now;
