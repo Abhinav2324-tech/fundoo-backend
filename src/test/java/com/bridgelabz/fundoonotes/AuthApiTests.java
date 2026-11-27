@@ -22,6 +22,18 @@ class AuthApiTests {
     @Autowired TestMailSender mail;
 
     @Test
+    void allowsBothLocalFrontendOriginsAndRejectsOtherOrigins() throws Exception {
+        for (String origin : java.util.List.of("http://localhost:5173", "http://127.0.0.1:5173")) {
+            mvc.perform(options("/api/auth/register").header("Origin", origin)
+                            .header("Access-Control-Request-Method", "POST"))
+                    .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin", origin));
+        }
+        mvc.perform(options("/api/auth/register").header("Origin", "https://other.example")
+                        .header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void verifiesEmailBeforeLoginAndRevokesSessionOnLogout() throws Exception {
         String credentials = """
                 {"email":"authentication@example.com","password":"a-good-test-password"}
