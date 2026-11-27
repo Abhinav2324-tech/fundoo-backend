@@ -29,6 +29,19 @@ spring:
     listener:
       simple:
         default-requeue-rejected: false
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 3MB
+  task:
+    scheduling:
+      pool:
+        size: 2
   mail:
     host: ${FUNDOO_SMTP_HOST:localhost}
     port: ${FUNDOO_SMTP_PORT:1025}
@@ -44,6 +57,8 @@ logging:
   level:
     com.bridgelabz.fundoonotes: ${FUNDOO_LOG_LEVEL:INFO}
 fundoo:
+  imports:
+    worker-enabled: ${FUNDOO_IMPORT_WORKER_ENABLED:true}
   redis:
     enabled: ${FUNDOO_REDIS_ENABLED:false}
   reminders:

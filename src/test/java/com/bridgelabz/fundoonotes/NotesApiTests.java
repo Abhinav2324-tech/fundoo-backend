@@ -1,8 +1,16 @@
 package com.bridgelabz.fundoonotes;
 
+import com.bridgelabz.fundoonotes.service.NoteImportWorker;
+import com.bridgelabz.fundoonotes.service.NoteWorkbook;
 import com.bridgelabz.fundoonotes.service.ReminderService;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.mock.web.MockMultipartFile;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +30,7 @@ class NotesApiTests {
     @Autowired ObjectMapper json;
     @Autowired TestMailSender mail;
     @Autowired ReminderService reminders;
+    @Autowired NoteImportWorker imports;
     @Autowired JdbcTemplate jdbc;
 
     @Test
@@ -161,7 +170,8 @@ class NotesApiTests {
         mvc.perform(get("/api/notes/reminders").header("Authorization", owner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
 
-        jdbc.update("update notes set reminder_at = TIMESTAMPADD(SECOND, -300, CURRENT_TIMESTAMP) where id = ?", id);
+        var overdueInUtc = LocalDateTime.ofInstant(Instant.now().minusSeconds(300), ZoneOffset.UTC);
+        jdbc.update("update notes set reminder_at = ? where id = ?", overdueInUtc, id);
         var due = reminders.due().stream().filter(reminder -> reminder.noteId().equals(id)).findFirst().orElseThrow();
         reminders.deliver(due.noteId(), due.key());
         reminders.deliver(due.noteId(), due.key());
@@ -172,6 +182,44 @@ class NotesApiTests {
         mvc.perform(delete(path).header("Authorization", owner)).andExpect(status().isOk());
         mvc.perform(get("/api/notes/reminders").header("Authorization", owner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void importsValidRowsAndReportsWorkbookErrorsPrivately() throws Exception {
+        String owner = authorization("import-owner@example.com");
+        String other = authorization("import-other@example.com");
+        byte[] template = mvc.perform(get("/api/imports/template").header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(content().contentType(NoteWorkbook.CONTENT_TYPE))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        byte[] upload;
+        try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(template));
+             var output = new ByteArrayOutputStream()) {
+            var sheet = workbook.getSheetAt(0);
+            var valid = sheet.createRow(1);
+            valid.createCell(0).setCellValue("Imported idea");
+            valid.createCell(1).setCellValue("A good row");
+            valid.createCell(2).setCellValue("#FFF3CC");
+            var invalid = sheet.createRow(2);
+            invalid.createCell(0).setCellValue("Bad row");
+            invalid.createCell(2).setCellValue("orange");
+            workbook.write(output);
+            upload = output.toByteArray();
+        }
+        var file = new MockMultipartFile("file", "notes.xlsx", NoteWorkbook.CONTENT_TYPE, upload);
+        String queued = mvc.perform(multipart("/api/imports").file(file).header("Authorization", owner))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("PENDING"))
+                .andReturn().getResponse().getContentAsString();
+        long id = json.readTree(queued).get("id").asLong();
+
+        imports.processPending();
+        mvc.perform(get("/api/imports/" + id).header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.importedCount").value(1)).andExpect(jsonPath("$.errors[0].row").value(3));
+        mvc.perform(get("/api/imports/" + id).header("Authorization", other)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/notes").header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].title").value("Imported idea"));
     }
 
     private long create(String authorization, String title, String content) throws Exception {
