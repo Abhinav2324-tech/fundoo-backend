@@ -78,6 +78,39 @@ class NotesApiTests {
                 .contentType("application/json").content(request));
     }
 
+    @Test
+    void managesLabelsAndRestrictsAssignmentsToTheirOwner() throws Exception {
+        String owner = authorization("labels-owner@example.com");
+        String other = authorization("labels-other@example.com");
+        long noteId = create(owner, "Labeled note", "");
+        String labelJson = "{\"name\":\"Ideas\"}";
+        String labelResponse = mvc.perform(post("/api/labels").header("Authorization", owner)
+                        .contentType("application/json").content(labelJson))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long labelId = json.readTree(labelResponse).get("id").asLong();
+
+        mvc.perform(post("/api/labels").header("Authorization", owner).contentType("application/json")
+                        .content("{\"name\":\"ideas\"}")).andExpect(status().isConflict());
+        mvc.perform(get("/api/labels").header("Authorization", other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+
+        String assignment = "{\"labelIds\":[" + labelId + "]}";
+        long otherNote = create(other, "Another note", "");
+        mvc.perform(put("/api/notes/" + otherNote + "/labels").header("Authorization", other)
+                        .contentType("application/json").content(assignment)).andExpect(status().isNotFound());
+        mvc.perform(put("/api/notes/" + noteId + "/labels").header("Authorization", owner)
+                        .contentType("application/json").content(assignment))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.labels[0].id").value(labelId));
+        mvc.perform(put("/api/labels/" + labelId).header("Authorization", owner)
+                        .contentType("application/json").content("{\"name\":\"Projects\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Projects"));
+        mvc.perform(get("/api/notes/" + noteId).header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.labels[0].name").value("Projects"));
+        mvc.perform(delete("/api/labels/" + labelId).header("Authorization", owner)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/notes/" + noteId).header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.labels.length()").value(0));
+    }
+
     private long create(String authorization, String title, String content) throws Exception {
         String request = json.createObjectNode().put("title", title).put("content", content).toString();
         String response = mvc.perform(post("/api/notes").header("Authorization", authorization)

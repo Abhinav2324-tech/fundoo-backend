@@ -3,6 +3,7 @@ package com.bridgelabz.fundoonotes.dto;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 
 public final class NoteDtos {
     private NoteDtos() {
@@ -20,5 +21,5 @@ public final class NoteDtos {
 
     public record View(Long id, String title, String content, String color,
                        boolean pinned, boolean archived, boolean trashed,
-                       Instant createdAt, Instant updatedAt) {}
+                       Instant createdAt, Instant updatedAt, List<LabelDtos.View> labels) {}
 }

@@ -1,5 +1,6 @@
 package com.bridgelabz.fundoonotes.controller;
 
+import com.bridgelabz.fundoonotes.dto.LabelDtos.Assignment;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.StateChange;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.Status;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
@@ -35,6 +36,12 @@ public class NoteController {
     public View changeState(@AuthenticationPrincipal Long owner, @PathVariable Long id,
                             @Valid @RequestBody StateChange request) {
         return notes.changeState(owner, id, request.action());
+    }
+
+    @PutMapping("/{id}/labels")
+    public View assignLabels(@AuthenticationPrincipal Long owner, @PathVariable Long id,
+                             @Valid @RequestBody Assignment request) {
+        return notes.assignLabels(owner, id, request.labelIds());
     }
 
     @DeleteMapping("/{id}")
