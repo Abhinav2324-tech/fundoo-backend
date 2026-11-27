@@ -81,6 +81,22 @@ public class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to continue."));
     }
 
+    @Transactional
+    public void requestPasswordReset(String email) {
+        accounts.findByEmail(normalizeEmail(email)).filter(Account::isVerified).ifPresent(account -> {
+            String token = tokens.issue(account, Purpose.RESET, Duration.ofMinutes(30));
+            mail.sendPasswordReset(account.getEmail(), token);
+        });
+    }
+
+    @Transactional
+    public void resetPassword(String token, String password) {
+        String hash = encodePassword(password);
+        Account account = tokens.consume(token, Purpose.RESET);
+        account.changePassword(hash);
+        tokens.revokePasswordResetAndSessions(account.getId());
+    }
+
     private void sendVerification(Account account) {
         mail.sendVerification(account.getEmail(), tokens.issue(account, Purpose.VERIFICATION, Duration.ofHours(24)));
     }

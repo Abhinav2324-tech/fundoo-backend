@@ -20,4 +20,8 @@ public interface AccountTokenRepository extends JpaRepository<AccountToken, Stri
     @Modifying
     @Query("delete from AccountToken t where t.digest = :digest and t.purpose = :purpose")
     void revoke(String digest, Purpose purpose);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from AccountToken t where t.account.id = :accountId and t.purpose in :purposes")
+    void revokeForAccount(Long accountId, java.util.Collection<Purpose> purposes);
 }

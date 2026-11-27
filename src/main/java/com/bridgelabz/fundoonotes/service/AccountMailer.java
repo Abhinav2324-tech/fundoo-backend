@@ -26,6 +26,11 @@ public class AccountMailer {
                 "/verify-email", token);
     }
 
+    public void sendPasswordReset(String email, String token) {
+        send(email, "Reset your Fundoo Notes password", "Use this link within 30 minutes to reset your password.",
+                "/reset-password", token);
+    }
+
     private void send(String email, String subject, String instruction, String route, String token) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
