@@ -7,6 +7,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
   mail:
     host: localhost
   data:
@@ -14,6 +19,8 @@ spring:
       repositories:
         enabled: false
 fundoo:
+  imports:
+    worker-enabled: false
   reminders:
     worker-enabled: false
   web-origin: http://localhost:5173
