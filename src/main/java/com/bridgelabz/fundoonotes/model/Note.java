@@ -53,6 +53,30 @@ public class Note {
         touch(now);
     }
 
+    public void changePinned(boolean pinned, Instant now) {
+        if (this.pinned != pinned) {
+            this.pinned = pinned;
+            touch(now);
+        }
+    }
+
+    public void changeArchived(boolean archived, Instant now) {
+        if (this.archived != archived) {
+            this.archived = archived;
+            if (archived) {
+                pinned = false;
+            }
+            touch(now);
+        }
+    }
+
+    public void changeTrashed(boolean trashed, Instant now) {
+        if (this.trashed != trashed) {
+            this.trashed = trashed;
+            touch(now);
+        }
+    }
+
     private void touch(Instant now) {
         updatedAt = now;
     }

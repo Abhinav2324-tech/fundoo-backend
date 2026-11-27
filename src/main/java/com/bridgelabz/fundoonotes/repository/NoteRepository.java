@@ -12,6 +12,8 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     List<Note> findByOwnerIdAndTrashedAndArchivedOrderByPinnedDescUpdatedAtDescIdDesc(
             Long ownerId, boolean trashed, boolean archived);
 
+    List<Note> findByOwnerIdAndTrashedTrueOrderByUpdatedAtDescIdDesc(Long ownerId);
+
     Optional<Note> findByIdAndOwnerId(Long id, Long ownerId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

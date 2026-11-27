@@ -43,6 +43,41 @@ class NotesApiTests {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void pinsArchivesTrashesRestoresAndPermanentlyDeletes() throws Exception {
+        String owner = authorization("notes-lifecycle@example.com");
+        long first = create(owner, "First", "");
+        long second = create(owner, "Second", "");
+
+        action(first, owner, "PIN").andExpect(status().isOk()).andExpect(jsonPath("$.pinned").value(true));
+        mvc.perform(get("/api/notes").header("Authorization", owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(first));
+        action(first, owner, "ARCHIVE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.archived").value(true)).andExpect(jsonPath("$.pinned").value(false));
+        action(first, owner, "PIN").andExpect(status().isConflict());
+        mvc.perform(get("/api/notes").header("Authorization", owner)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(second));
+        mvc.perform(get("/api/notes").param("status", "ARCHIVED").header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(first));
+
+        action(first, owner, "TRASH").andExpect(status().isOk()).andExpect(jsonPath("$.trashed").value(true));
+        mvc.perform(get("/api/notes").param("status", "TRASHED").header("Authorization", owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(first));
+        action(first, owner, "RESTORE").andExpect(status().isOk())
+                .andExpect(jsonPath("$.archived").value(true)).andExpect(jsonPath("$.trashed").value(false));
+        mvc.perform(delete("/api/notes/" + first).header("Authorization", owner)).andExpect(status().isConflict());
+        action(first, owner, "TRASH").andExpect(status().isOk());
+        mvc.perform(delete("/api/notes/" + first).header("Authorization", owner)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/notes/" + first).header("Authorization", owner)).andExpect(status().isNotFound());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions action(long id, String authorization, String action)
+            throws Exception {
+        String request = json.createObjectNode().put("action", action).toString();
+        return mvc.perform(patch("/api/notes/" + id + "/state").header("Authorization", authorization)
+                .contentType("application/json").content(request));
+    }
+
     private long create(String authorization, String title, String content) throws Exception {
         String request = json.createObjectNode().put("title", title).put("content", content).toString();
         String response = mvc.perform(post("/api/notes").header("Authorization", authorization)

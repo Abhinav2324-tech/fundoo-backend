@@ -1,5 +1,7 @@
 package com.bridgelabz.fundoonotes.controller;
 
+import com.bridgelabz.fundoonotes.dto.NoteDtos.StateChange;
+import com.bridgelabz.fundoonotes.dto.NoteDtos.Status;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.Write;
 import com.bridgelabz.fundoonotes.service.NoteService;
@@ -25,8 +27,20 @@ public class NoteController {
     }
 
     @GetMapping
-    public List<View> list(@AuthenticationPrincipal Long owner) {
-        return notes.list(owner);
+    public List<View> list(@AuthenticationPrincipal Long owner, @RequestParam(defaultValue = "ACTIVE") Status status) {
+        return notes.list(owner, status);
+    }
+
+    @PatchMapping("/{id}/state")
+    public View changeState(@AuthenticationPrincipal Long owner, @PathVariable Long id,
+                            @Valid @RequestBody StateChange request) {
+        return notes.changeState(owner, id, request.action());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void permanentlyDelete(@AuthenticationPrincipal Long owner, @PathVariable Long id) {
+        notes.permanentlyDelete(owner, id);
     }
 
     @GetMapping("/{id}")
