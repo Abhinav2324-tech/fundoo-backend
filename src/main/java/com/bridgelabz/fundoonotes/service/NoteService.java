@@ -7,7 +7,9 @@ import com.bridgelabz.fundoonotes.dto.NoteDtos.Write;
 import com.bridgelabz.fundoonotes.model.Note;
 import com.bridgelabz.fundoonotes.repository.NoteRepository;
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,7 +25,10 @@ public class NoteService {
     private final NoteRepository notes;
     private final Clock clock;
 
-    public NoteService(NoteRepository notes, Clock clock) {
+    private final LabelService labels;
+
+    public NoteService(NoteRepository notes, Clock clock, LabelService labels) {
+        this.labels = labels;
         this.notes = notes;
         this.clock = clock;
     }
@@ -97,6 +102,16 @@ public class NoteService {
         notes.delete(note);
     }
 
+    @Transactional
+    public View assignLabels(Long owner, Long id, Set<Long> labelIds) {
+        Note note = ownedNoteForUpdate(owner, id);
+        if (note.isTrashed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Restore this note before changing its labels.");
+        }
+        note.assignLabels(labels.resolveForAssignment(owner, labelIds), clock.instant());
+        return view(note);
+    }
+
     private Note ownedNoteForUpdate(Long owner, Long id) {
         return notes.findForUpdate(id, owner).orElseThrow(this::notFound);
     }
@@ -107,7 +122,10 @@ public class NoteService {
 
     private View view(Note note) {
         return new View(note.getId(), note.getTitle(), note.getContent(), note.getColor(), note.isPinned(),
-                note.isArchived(), note.isTrashed(), note.getCreatedAt(), note.getUpdatedAt());
+                note.isArchived(), note.isTrashed(), note.getCreatedAt(), note.getUpdatedAt(),
+                note.getLabels().stream().map(labels::view)
+                        .sorted(Comparator.comparing(com.bridgelabz.fundoonotes.dto.LabelDtos.View::name,
+                                String.CASE_INSENSITIVE_ORDER)).toList());
     }
 
     private String title(Write write) {

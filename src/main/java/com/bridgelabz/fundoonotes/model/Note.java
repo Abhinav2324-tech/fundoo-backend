@@ -2,6 +2,10 @@ package com.bridgelabz.fundoonotes.model;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 
 @Entity
 @Table(name = "notes")
@@ -36,6 +40,12 @@ public class Note {
 
     @Column(nullable = false)
     private Instant updatedAt;
+
+    @ManyToMany
+    @JoinTable(name = "note_label_assignments", joinColumns = @JoinColumn(name = "note_id"),
+            inverseJoinColumns = @JoinColumn(name = "label_id"))
+    @BatchSize(size = 32)
+    private Set<Label> labels = new HashSet<>();
 
     protected Note() {
     }
@@ -75,6 +85,16 @@ public class Note {
             this.trashed = trashed;
             touch(now);
         }
+    }
+
+    public void assignLabels(Collection<Label> assigned, Instant now) {
+        labels.retainAll(assigned);
+        labels.addAll(assigned);
+        touch(now);
+    }
+
+    public Set<Label> getLabels() {
+        return labels;
     }
 
     private void touch(Instant now) {
