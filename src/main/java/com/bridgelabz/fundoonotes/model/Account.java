@@ -36,6 +36,10 @@ public class Account {
     public String getPasswordHash() { return passwordHash; }
     public boolean isVerified() { return verified; }
 
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+
     public void verify() {
         verified = true;
     }

@@ -9,4 +9,8 @@ import java.util.Optional;
 public interface AccountRepository extends JpaRepository<Account, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Account> findByEmail(String email);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select a from Account a where a.id = :id")
+    Optional<Account> findByIdForUpdate(Long id);
 }

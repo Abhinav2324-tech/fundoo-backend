@@ -21,6 +21,10 @@ public final class AuthDtos {
 
     public record TokenRequest(@NotBlank @Size(max = 128) String token) {}
 
+    public record ResetPassword(
+            @NotBlank @Size(max = 128) String token,
+            @NotBlank @Size(min = 12, max = 72) String password) {}
+
     public record Profile(Long id, String displayName, String email) {}
 
     public record Session(String token, long expiresIn, Profile user) {}

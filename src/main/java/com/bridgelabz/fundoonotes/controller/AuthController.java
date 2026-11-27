@@ -39,6 +39,18 @@ public class AuthController {
         auth.resendVerification(request.email());
     }
 
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void forgotPassword(@Valid @RequestBody EmailRequest request) {
+        auth.requestPasswordReset(request.email());
+    }
+
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPassword request) {
+        auth.resetPassword(request.token(), request.password());
+    }
+
     @PostMapping("/login")
     public Session login(@Valid @RequestBody Login request) {
         return auth.login(request);

@@ -3,7 +3,9 @@ package com.bridgelabz.fundoonotes.service;
 import com.bridgelabz.fundoonotes.model.Account;
 import com.bridgelabz.fundoonotes.model.AccountToken;
 import com.bridgelabz.fundoonotes.model.AccountToken.Purpose;
+import com.bridgelabz.fundoonotes.repository.AccountRepository;
 import com.bridgelabz.fundoonotes.repository.AccountTokenRepository;
+import java.util.List;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,9 +29,12 @@ public class TokenService {
     private final Clock clock;
     private final AccountTokenRepository tokens;
 
-    public TokenService(Clock clock, AccountTokenRepository tokens) {
+    private final AccountRepository accounts;
+
+    public TokenService(Clock clock, AccountTokenRepository tokens, AccountRepository accounts) {
         this.clock = clock;
         this.tokens = tokens;
+        this.accounts = accounts;
     }
 
     @Transactional
@@ -54,10 +59,13 @@ public class TokenService {
         if (!validFormat(token)) {
             throw invalidToken();
         }
-        AccountToken entry = tokens.findByDigestAndPurposeAndExpiresAtAfter(digest(token), purpose, clock.instant())
+        String digest = digest(token);
+        Long owner = tokens.findActiveOwner(digest, purpose, clock.instant()).orElseThrow(this::invalidToken);
+        Account account = accounts.findByIdForUpdate(owner).orElseThrow(this::invalidToken);
+        AccountToken entry = tokens.findByDigestAndPurposeAndExpiresAtAfter(digest, purpose, clock.instant())
                 .orElseThrow(this::invalidToken);
         tokens.delete(entry);
-        return entry.getAccount();
+        return account;
     }
 
     @Transactional
@@ -65,6 +73,11 @@ public class TokenService {
         if (validFormat(token)) {
             tokens.revoke(digest(token), Purpose.SESSION);
         }
+    }
+
+    @Transactional
+    public void revokePasswordResetAndSessions(Long accountId) {
+        tokens.revokeForAccount(accountId, List.of(Purpose.RESET, Purpose.SESSION));
     }
 
     private boolean validFormat(String token) {
