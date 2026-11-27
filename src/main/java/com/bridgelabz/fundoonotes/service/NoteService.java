@@ -49,7 +49,13 @@ public class NoteService {
     }
 
     @Transactional(readOnly = true)
-    public List<View> list(Long owner, Status status) {
+    public List<View> list(Long owner, Status status, String query, Long labelId) {
+        if (labelId != null || (query != null && !query.isBlank())) {
+            Boolean archived = status == Status.TRASHED ? null : status == Status.ARCHIVED;
+            String pattern = query == null ? "%" : searchPattern(query.strip());
+            return notes.search(owner, status == Status.TRASHED, archived, pattern, labelId)
+                    .stream().map(this::view).toList();
+        }
         List<Note> results = status == Status.TRASHED
                 ? notes.findByOwnerIdAndTrashedTrueOrderByUpdatedAtDescIdDesc(owner)
                 : notes.findByOwnerIdAndTrashedAndArchivedOrderByPinnedDescUpdatedAtDescIdDesc(
@@ -110,6 +116,11 @@ public class NoteService {
         }
         note.assignLabels(labels.resolveForAssignment(owner, labelIds), clock.instant());
         return view(note);
+    }
+
+    private String searchPattern(String query) {
+        String escaped = query.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + escaped + "%";
     }
 
     private Note ownedNoteForUpdate(Long owner, Long id) {
