@@ -7,6 +7,8 @@ import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
 import com.bridgelabz.fundoonotes.dto.NoteDtos.Write;
 import com.bridgelabz.fundoonotes.service.NoteService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,8 +30,11 @@ public class NoteController {
     }
 
     @GetMapping
-    public List<View> list(@AuthenticationPrincipal Long owner, @RequestParam(defaultValue = "ACTIVE") Status status) {
-        return notes.list(owner, status);
+    public List<View> list(@AuthenticationPrincipal Long owner,
+                           @RequestParam(defaultValue = "ACTIVE") Status status,
+                           @RequestParam(name = "q", required = false) @Size(max = 200) String query,
+                           @RequestParam(required = false) @Positive Long labelId) {
+        return notes.list(owner, status, query, labelId);
     }
 
     @PatchMapping("/{id}/state")

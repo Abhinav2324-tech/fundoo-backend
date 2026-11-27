@@ -111,6 +111,34 @@ class NotesApiTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.labels.length()").value(0));
     }
 
+    @Test
+    void searchesLiteralTextAndCombinesOwnerStatusAndLabelFilters() throws Exception {
+        String owner = authorization("search-owner@example.com");
+        String other = authorization("search-other@example.com");
+        long match = create(owner, "October", "Save 100%_off this week");
+        create(owner, "November", "Save 1000 off soon");
+        create(other, "October", "Save 100%_off this week");
+        String label = mvc.perform(post("/api/labels").header("Authorization", owner)
+                        .contentType("application/json").content("{\"name\":\"Offers\"}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long labelId = json.readTree(label).get("id").asLong();
+        mvc.perform(put("/api/notes/" + match + "/labels").header("Authorization", owner)
+                        .contentType("application/json").content("{\"labelIds\":[" + labelId + "]}"))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/notes").header("Authorization", owner).param("q", "100%_OFF"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(match));
+        mvc.perform(get("/api/notes").header("Authorization", owner).param("labelId", Long.toString(labelId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        action(match, owner, "ARCHIVE").andExpect(status().isOk());
+        mvc.perform(get("/api/notes").header("Authorization", owner).param("q", "october"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/notes").header("Authorization", owner).param("q", "october")
+                        .param("status", "ARCHIVED").param("labelId", Long.toString(labelId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(match));
+    }
+
     private long create(String authorization, String title, String content) throws Exception {
         String request = json.createObjectNode().put("title", title).put("content", content).toString();
         String response = mvc.perform(post("/api/notes").header("Authorization", authorization)

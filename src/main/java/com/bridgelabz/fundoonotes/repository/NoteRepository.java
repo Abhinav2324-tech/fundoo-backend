@@ -14,6 +14,17 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
     List<Note> findByOwnerIdAndTrashedTrueOrderByUpdatedAtDescIdDesc(Long ownerId);
 
+    @Query("""
+            select n from Note n
+            where n.ownerId = :ownerId
+              and n.trashed = :trashed
+              and (:archived is null or n.archived = :archived)
+              and (lower(n.title) like :pattern escape '!' or lower(n.content) like :pattern escape '!')
+              and (:labelId is null or exists (select label.id from n.labels label where label.id = :labelId))
+            order by case when n.trashed = false and n.pinned = true then 1 else 0 end desc, n.updatedAt desc, n.id desc
+            """)
+    List<Note> search(Long ownerId, boolean trashed, Boolean archived, String pattern, Long labelId);
+
     Optional<Note> findByIdAndOwnerId(Long id, Long ownerId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

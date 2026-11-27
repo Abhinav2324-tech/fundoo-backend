@@ -23,6 +23,9 @@ spring:
       "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 5000
       "[mail.smtp.writetimeout]": 5000
+logging:
+  level:
+    com.bridgelabz.fundoonotes: ${FUNDOO_LOG_LEVEL:INFO}
 fundoo:
   web-origin: ${FUNDOO_WEB_ORIGIN:http://localhost:5173}
   mail-from: ${FUNDOO_MAIL_FROM:notes@fundoo.local}
