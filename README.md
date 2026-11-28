@@ -112,4 +112,4 @@ On macOS or Linux, use `./mvnw clean verify`. The integration tests use an in-me
 
 ## Git workflow
 
-Start work from the latest `develop`. Create a branch such as `feature/UC1/account-authentication`, commit with the `[Abhinav]:` prefix, push the branch, and merge its pull request into `develop`. The default `main` branch holds this README.
+Start work from the latest `develop`. Create a branch such as `feature/UC1/account-authentication-api`, commit with the `[Abhinav]:` prefix, push the branch, and merge its pull request into `develop`. The default `main` branch holds this README.
