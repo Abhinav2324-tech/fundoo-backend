@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "fundoo.admin-email=admin-alerts@example.test")
 @AutoConfigureMockMvc
 @Import(TestMailSender.Configuration.class)
 class AuthApiTests {
@@ -42,11 +42,11 @@ class AuthApiTests {
         mvc.perform(post("/api/auth/register").contentType("application/json").content("""
                 {"displayName":"Test User","email":"Authentication@Example.com","password":"a-good-test-password"}
                 """)).andExpect(status().isCreated());
-        String verificationToken = mail.latestTokenFor("authentication@example.com");
+        String verificationCode = mail.latestCodeFor("authentication@example.com");
 
         mvc.perform(post("/api/auth/login").contentType("application/json").content(credentials))
                 .andExpect(status().isForbidden());
-        String verification = json.createObjectNode().put("token", verificationToken).toString();
+        String verification = json.createObjectNode().put("email", "authentication@example.com").put("code", verificationCode).toString();
         mvc.perform(post("/api/auth/verify-email").contentType("application/json").content(verification))
                 .andExpect(status().isNoContent());
         mvc.perform(post("/api/auth/verify-email").contentType("application/json").content(verification))
@@ -65,6 +65,47 @@ class AuthApiTests {
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/me").header("Authorization", authorization))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void alertsAdminOnceAndThrottlesRepeatedFailedSignIns() throws Exception {
+        String credentials = """
+                {"email":"repeated-failures@example.test","password":"wrong-password"}
+                """;
+        String admin = "admin-alerts@example.test";
+        String subject = "Fundoo Notes security alert";
+
+        long priorAlerts = mail.deliveries(admin, subject);
+        for (int attempt = 1; attempt <= 10; attempt++) {
+            mvc.perform(post("/api/auth/login").contentType("application/json").content(credentials))
+                    .andExpect(status().isUnauthorized());
+            assertEquals(attempt < 5 ? 0 : 1, mail.deliveries(admin, subject) - priorAlerts);
+        }
+        mvc.perform(post("/api/auth/login").contentType("application/json").content(credentials))
+                .andExpect(status().isTooManyRequests());
+        assertEquals(1, mail.deliveries(admin, subject) - priorAlerts);
+    }
+
+    @Test
+    void verificationCodeStopsWorkingAfterFiveWrongGuesses() throws Exception {
+        String email = "failed-codes@example.test";
+        mvc.perform(post("/api/auth/register").contentType("application/json").content("""
+                {"displayName":"Test User","email":"failed-codes@example.test","password":"a-good-test-password"}
+                """)).andExpect(status().isCreated());
+        long priorAlerts = mail.deliveries("admin-alerts@example.test", "Fundoo Notes security alert");
+        String correct = mail.latestCodeFor(email);
+        String wrong = correct.equals("111111") ? "222222" : "111111";
+        String payload = json.createObjectNode().put("email", email).put("code", wrong).toString();
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            mvc.perform(post("/api/auth/verify-email").contentType("application/json").content(payload))
+                    .andExpect(status().isBadRequest());
+        }
+        assertEquals(1, mail.deliveries("admin-alerts@example.test", "Fundoo Notes security alert")
+                - priorAlerts);
+        mvc.perform(post("/api/auth/verify-email").contentType("application/json")
+                        .content(json.createObjectNode().put("email", email).put("code", correct).toString()))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

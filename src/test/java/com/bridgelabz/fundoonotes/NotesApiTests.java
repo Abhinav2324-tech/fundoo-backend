@@ -235,7 +235,7 @@ class NotesApiTests {
         String registration = credentials.deepCopy().put("displayName", "Notes Test").toString();
         mvc.perform(post("/api/auth/register").contentType("application/json").content(registration))
                 .andExpect(status().isCreated());
-        String verification = json.createObjectNode().put("token", mail.latestTokenFor(email)).toString();
+        String verification = json.createObjectNode().put("email", email).put("code", mail.latestCodeFor(email)).toString();
         mvc.perform(post("/api/auth/verify-email").contentType("application/json").content(verification))
                 .andExpect(status().isNoContent());
         String response = mvc.perform(post("/api/auth/login").contentType("application/json")

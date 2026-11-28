@@ -20,10 +20,10 @@ class TestMailSender extends JavaMailSenderImpl {
                 && subject.equals(message.getSubject())).count();
     }
 
-    String latestTokenFor(String recipient) {
+    String latestCodeFor(String recipient) {
         return messages.stream().filter(message -> recipient.equals(message.getTo()[0]))
                 .reduce((earlier, later) -> later).orElseThrow()
-                .getText().split("#token=", 2)[1];
+                .getText().split("Your one-time code: ", 2)[1].lines().findFirst().orElseThrow();
     }
 
     @TestConfiguration(proxyBeanMethods = false)
