@@ -6,7 +6,8 @@ The REST API for Fundoo Notes. It manages accounts, private notes, labels, sched
 
 ## Features
 
-- Email verification, password recovery, and token-based authentication. Passwords are hashed and protected endpoints enforce note ownership.
+- Six-digit email verification and password reset codes, plus token-based sign-in. Codes are single-use, expire after 10 minutes, and allow up to five wrong guesses.
+- An optional admin email alert for repeated failed sign-ins and code attempts. The server also slows repeated attempts against the same account.
 - Note creation and editing, colors, pinning, labels, keyword search, Archive, and Trash.
 - Scheduled email reminders with optional RabbitMQ dispatch and optional Redis caching for revoked session tokens.
 - Excel imports with a downloadable template, background processing, and row-level validation results.
@@ -24,7 +25,7 @@ docker compose up -d mailpit
 
 On macOS or Linux, use `./mvnw spring-boot:run`. The API listens on `http://localhost:8080/api`. Flyway applies the database migrations on startup. The default H2 database is stored locally under `data/`.
 
-Start the [frontend](https://github.com/Abhinav2324-tech/fundoo-frontend) and register an account. Open the verification email in [Mailpit](http://127.0.0.1:8025/) and follow its link before signing in.
+Start the [frontend](https://github.com/Abhinav2324-tech/fundoo-frontend) and register an account. Open the verification email in [Mailpit](http://127.0.0.1:8025/) and enter the six-digit code before signing in.
 
 ### Use MySQL locally
 
@@ -44,6 +45,8 @@ Use the host port and password you configured in Compose if you changed `FUNDOO_
 
 Mailpit captures local verification, password reset, and reminder messages. To deliver them to Gmail or another real inbox, configure an SMTP provider instead of Mailpit. Set the host, port, credentials, and encryption options your provider supplies, and set `FUNDOO_MAIL_FROM` to a sender address the provider authorizes. Keep real credentials in environment variables or a secret manager.
 
+To enable admin alerts, set `FUNDOO_ADMIN_EMAIL` to the address that should receive them. The backend sends one alert per source and activity when five failures occur within 15 minutes. The sign-in throttle limits repeated failures for the same source and account. These counters are held in memory on each backend instance.
+
 ## Environment variables
 
 | Variable | Default | Purpose |
@@ -53,7 +56,9 @@ Mailpit captures local verification, password reset, and reminder messages. To d
 | `FUNDOO_WEB_ORIGIN` | `http://localhost:5173` | Frontend origin for CORS and email links |
 | `FUNDOO_SMTP_HOST`, `FUNDOO_SMTP_PORT` | `localhost`, `1025` | SMTP service |
 | `FUNDOO_SMTP_USER`, `FUNDOO_SMTP_PASSWORD` | Empty | SMTP credentials |
-| `FUNDOO_SMTP_AUTH`, `FUNDOO_SMTP_STARTTLS` | `false`, `false` | SMTP authentication and STARTTLS |
+| `FUNDOO_SMTP_AUTH`, `FUNDOO_SMTP_STARTTLS` | `false`, `false` | SMTP authentication and required STARTTLS when enabled |
+| `FUNDOO_SMTP_SSL` | `false` | Use implicit TLS if required by the provider |
+| `FUNDOO_ADMIN_EMAIL` | Empty | Email address for repeated authentication failure alerts |
 | `FUNDOO_MAIL_FROM` | `notes@fundoo.local` | Outgoing sender |
 | `FUNDOO_REMINDER_WORKER_ENABLED`, `FUNDOO_REMINDER_POLL_INTERVAL` | `true`, `PT20S` | Enable email reminder processing and set its polling interval |
 | `FUNDOO_RABBITMQ_ENABLED` | `false` | Dispatch due reminder jobs through RabbitMQ |
@@ -73,8 +78,8 @@ All paths below are relative to `/api`. Login returns a `token`, `expiresIn` in 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/auth/register` | Create an account using `displayName`, `email`, and `password` |
-| POST | `/auth/verify-email`, `/auth/resend-verification` | Verify with a `token` or request a new link with an `email` |
-| POST | `/auth/forgot-password`, `/auth/reset-password` | Request a link with an `email` or reset with a `token` and new `password` |
+| POST | `/auth/verify-email`, `/auth/resend-verification` | Verify with `email` and six-digit `code`, or request a new code with `email` |
+| POST | `/auth/forgot-password`, `/auth/reset-password` | Request a code with `email`, or reset with `email`, `code`, and a new `password` |
 | POST | `/auth/login`, `/auth/logout` | Start or revoke a session |
 | GET | `/auth/me` | Get the signed-in profile |
 | GET, POST | `/notes` | List notes or create a note using `title`, `content`, and optional `color` |
