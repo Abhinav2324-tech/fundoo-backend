@@ -8,7 +8,7 @@ import com.bridgelabz.fundoonotes.model.Account;
 import com.bridgelabz.fundoonotes.model.AccountToken.Purpose;
 import com.bridgelabz.fundoonotes.repository.AccountRepository;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,9 +26,12 @@ public class AuthService {
     private final PasswordEncoder passwords;
     private final TokenService tokens;
     private final AccountMailer mail;
+    private final EmailCodeService codes;
     private final String dummyPassword;
 
-    public AuthService(AccountRepository accounts, PasswordEncoder passwords, TokenService tokens, AccountMailer mail) {
+    public AuthService(AccountRepository accounts, PasswordEncoder passwords, TokenService tokens,
+                       AccountMailer mail, EmailCodeService codes) {
+        this.codes = codes;
         this.accounts = accounts;
         this.passwords = passwords;
         this.tokens = tokens;
@@ -58,7 +61,19 @@ public class AuthService {
 
     @Transactional
     public void verify(String token) {
-        tokens.consume(token, Purpose.VERIFICATION).verify();
+        Account account = tokens.consume(token, Purpose.VERIFICATION);
+        account.verify();
+        codes.clear(account.getId(), Purpose.VERIFICATION);
+    }
+
+    @Transactional
+    public boolean verifyCode(String email, String code) {
+        Account account = accounts.findByEmail(normalizeEmail(email)).orElse(null);
+        if (account == null || account.isVerified() || !codes.consume(account.getId(), Purpose.VERIFICATION, code)) {
+            return false;
+        }
+        account.verify();
+        return true;
     }
 
     @Transactional
@@ -84,8 +99,8 @@ public class AuthService {
     @Transactional
     public void requestPasswordReset(String email) {
         accounts.findByEmail(normalizeEmail(email)).filter(Account::isVerified).ifPresent(account -> {
-            String token = tokens.issue(account, Purpose.RESET, Duration.ofMinutes(30));
-            mail.sendPasswordReset(account.getEmail(), token);
+            codes.issue(account.getId(), Purpose.RESET)
+                    .ifPresent(code -> mail.sendPasswordReset(account.getEmail(), code));
         });
     }
 
@@ -93,12 +108,29 @@ public class AuthService {
     public void resetPassword(String token, String password) {
         String hash = encodePassword(password);
         Account account = tokens.consume(token, Purpose.RESET);
+        codes.clear(account.getId(), Purpose.RESET);
+        applyPassword(account, hash);
+    }
+
+    @Transactional
+    public boolean resetWithCode(String email, String code, String password) {
+        validatePasswordLength(password);
+        Account account = accounts.findByEmail(normalizeEmail(email)).orElse(null);
+        if (account == null || !account.isVerified() || !codes.consume(account.getId(), Purpose.RESET, code)) {
+            return false;
+        }
+        applyPassword(account, passwords.encode(password));
+        return true;
+    }
+
+    private void applyPassword(Account account, String hash) {
         account.changePassword(hash);
         tokens.revokePasswordResetAndSessions(account.getId());
     }
 
     private void sendVerification(Account account) {
-        mail.sendVerification(account.getEmail(), tokens.issue(account, Purpose.VERIFICATION, Duration.ofHours(24)));
+        codes.issue(account.getId(), Purpose.VERIFICATION)
+                .ifPresent(code -> mail.sendVerification(account.getEmail(), code));
     }
 
     private String normalizeEmail(String email) {
@@ -106,10 +138,14 @@ public class AuthService {
     }
 
     private String encodePassword(String password) {
+        validatePasswordLength(password);
+        return passwords.encode(password);
+    }
+
+    private void validatePasswordLength(String password) {
         if (!validPasswordLength(password)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a password of at most 72 UTF-8 bytes.");
         }
-        return passwords.encode(password);
     }
 
     private boolean validPasswordLength(String password) {

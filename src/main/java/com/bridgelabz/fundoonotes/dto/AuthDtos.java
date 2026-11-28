@@ -19,10 +19,15 @@ public final class AuthDtos {
 
     public record EmailRequest(@NotBlank @Email @Size(max = 254) String email) {}
 
-    public record TokenRequest(@NotBlank @Size(max = 128) String token) {}
+    public record VerificationRequest(
+            @Email @Size(max = 254) String email,
+            @jakarta.validation.constraints.Pattern(regexp = "[0-9]{6}") String code,
+            @Size(max = 128) String token) {}
 
     public record ResetPassword(
-            @NotBlank @Size(max = 128) String token,
+            @Email @Size(max = 254) String email,
+            @jakarta.validation.constraints.Pattern(regexp = "[0-9]{6}") String code,
+            @Size(max = 128) String token,
             @NotBlank @Size(min = 12, max = 72) String password) {}
 
     public record Profile(Long id, String displayName, String email) {}

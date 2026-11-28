@@ -49,6 +49,9 @@ spring:
     password: ${FUNDOO_SMTP_PASSWORD:}
     properties:
       "[mail.smtp.auth]": ${FUNDOO_SMTP_AUTH:false}
+      "[mail.smtp.ssl.checkserveridentity]": true
+      "[mail.smtp.ssl.enable]": ${FUNDOO_SMTP_SSL:false}
+      "[mail.smtp.starttls.required]": ${FUNDOO_SMTP_STARTTLS:false}
       "[mail.smtp.starttls.enable]": ${FUNDOO_SMTP_STARTTLS:false}
       "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 5000
@@ -66,4 +69,5 @@ fundoo:
     rabbit-enabled: ${FUNDOO_RABBITMQ_ENABLED:false}
     poll-interval: ${FUNDOO_REMINDER_POLL_INTERVAL:PT20S}
   web-origin: ${FUNDOO_WEB_ORIGIN:http://localhost:5173}
+  admin-email: ${FUNDOO_ADMIN_EMAIL:}
   mail-from: ${FUNDOO_MAIL_FROM:notes@fundoo.local}

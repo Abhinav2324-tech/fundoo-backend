@@ -30,7 +30,7 @@ class PasswordRecoveryApiTests {
 
         mvc.perform(post("/api/auth/register").contentType("application/json").content(registration))
                 .andExpect(status().isCreated());
-        String verification = json.createObjectNode().put("token", mail.latestTokenFor(email)).toString();
+        String verification = json.createObjectNode().put("email", email).put("code", mail.latestCodeFor(email)).toString();
         mvc.perform(post("/api/auth/verify-email").contentType("application/json").content(verification))
                 .andExpect(status().isNoContent());
         String session = mvc.perform(post("/api/auth/login").contentType("application/json").content(credentials))
@@ -40,7 +40,7 @@ class PasswordRecoveryApiTests {
         String emailJson = json.createObjectNode().put("email", email).toString();
         mvc.perform(post("/api/auth/forgot-password").contentType("application/json").content(emailJson))
                 .andExpect(status().isAccepted());
-        String reset = json.createObjectNode().put("token", mail.latestTokenFor(email))
+        String reset = json.createObjectNode().put("email", email).put("code", mail.latestCodeFor(email))
                 .put("password", newPassword).toString();
         mvc.perform(post("/api/auth/reset-password").contentType("application/json").content(reset))
                 .andExpect(status().isNoContent());
