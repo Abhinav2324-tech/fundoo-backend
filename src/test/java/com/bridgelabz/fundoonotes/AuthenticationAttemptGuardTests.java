@@ -1,0 +1,74 @@
+package com.bridgelabz.fundoonotes;
+
+import static com.bridgelabz.fundoonotes.service.AuthAttemptGuard.Activity.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.bridgelabz.fundoonotes.service.AccountMailer;
+import com.bridgelabz.fundoonotes.service.AuthAttemptGuard;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+class AuthenticationAttemptGuardTests {
+
+    private static final String ADMIN = "admin@example.test";
+    private final TestMailSender mail = new TestMailSender();
+    private final AccountMailer accountMailer =
+            new AccountMailer(mail, "notes@example.test", "http://localhost:5173", ADMIN);
+    private final AuthAttemptGuard guard =
+            new AuthAttemptGuard(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), accountMailer);
+
+    private long deliveries() {
+        return mail.deliveries(ADMIN, "Fundoo Notes security alert");
+    }
+
+    private void reject(String email) {
+        var failure = assertThrows(ResponseStatusException.class, () ->
+                guard.protect(SIGN_IN, "source", email, () -> {
+                    throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+                }));
+        assertEquals(HttpStatus.UNAUTHORIZED, failure.getStatusCode());
+    }
+
+    @Test
+    void passesThroughSuccessfulAuthentication() throws Exception {
+        assertEquals("ok", guard.protect(SIGN_IN, "source", "mira@example.test", () -> "ok"));
+        assertEquals(0, deliveries());
+    }
+
+    @Test
+    void doesNotAlertBeforeFiveFailures() throws Exception {
+        for (int count = 0; count < 4; count++) {
+            reject("mira@example.test");
+        }
+        assertEquals(0, deliveries());
+    }
+
+    @Test
+    void sendsOneAdminAlertWhenThresholdIsReached() throws Exception {
+        for (int count = 0; count < 6; count++) {
+            reject("mira@example.test");
+        }
+        assertEquals(1, deliveries());
+    }
+
+    @Test
+    void rateLimitsTheSameNormalizedAccountAfterTenFailures() throws Exception {
+        for (int count = 0; count < 10; count++) {
+            reject("mira@example.test");
+        }
+        var failure = assertThrows(ResponseStatusException.class, () -> guard.protect(SIGN_IN, "source", " MIRA@example.test ", () -> "ok"));
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, failure.getStatusCode());
+    }
+
+    @Test
+    void keepsDifferentActivitiesIndependent() throws Exception {
+        for (int count = 0; count < 10; count++) {
+            reject("mira@example.test");
+        }
+        assertEquals("ok", guard.protect(VERIFY_EMAIL, "source", "mira@example.test", () -> "ok"));
+    }
+}
