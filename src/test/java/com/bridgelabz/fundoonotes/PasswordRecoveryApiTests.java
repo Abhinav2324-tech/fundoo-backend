@@ -1,3 +1,7 @@
+/*
+ * Exercises password recovery API behavior and checks the expected results
+ * for the cases in this use case.
+ */
 package com.bridgelabz.fundoonotes;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,6 +25,7 @@ class PasswordRecoveryApiTests {
 
     @Test
     void resetsPasswordOnceAndRevokesPreviousSessions() throws Exception {
+        // Exercise resets password once and revokes previous sessions and check the expected outcome.
         String email = "recovery@example.com";
         String password = "the-original-password";
         String newPassword = "a-different-password";

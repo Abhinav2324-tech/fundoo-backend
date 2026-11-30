@@ -1,3 +1,7 @@
+/*
+ * Exercises note label behavior and checks the expected results for the
+ * cases in this use case.
+ */
 package com.bridgelabz.fundoonotes;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,11 +20,13 @@ class NoteLabelTests {
 
     @Test
     void startsWithNoLabels() throws Exception {
+        // Exercise starts with no labels and check the expected outcome.
         assertTrue(note.getLabels().isEmpty());
     }
 
     @Test
     void addsTheSelectedLabels() throws Exception {
+        // Exercise adds the selected labels and check the expected outcome.
         var work = new Label(7L, "Work");
         var home = new Label(7L, "Home");
         note.assignLabels(List.of(work, home), LATER);
@@ -29,6 +35,7 @@ class NoteLabelTests {
 
     @Test
     void replacesPreviousAssignments() throws Exception {
+        // Exercise replaces previous assignments and check the expected outcome.
         var work = new Label(7L, "Work");
         var home = new Label(7L, "Home");
         note.assignLabels(List.of(work), CREATED);
@@ -38,6 +45,7 @@ class NoteLabelTests {
 
     @Test
     void clearsAssignmentsWithAnEmptySelection() throws Exception {
+        // Exercise clears assignments with an empty selection and check the expected outcome.
         note.assignLabels(List.of(new Label(7L, "Work")), CREATED);
         note.assignLabels(List.of(), LATER);
         assertTrue(note.getLabels().isEmpty());
@@ -45,6 +53,7 @@ class NoteLabelTests {
 
     @Test
     void updatesTheNoteTimestampWhenAssigningLabels() throws Exception {
+        // Check that the code updates the note timestamp when assigning labels.
         note.assignLabels(List.of(new Label(7L, "Work")), LATER);
         assertEquals(LATER, note.getUpdatedAt());
     }

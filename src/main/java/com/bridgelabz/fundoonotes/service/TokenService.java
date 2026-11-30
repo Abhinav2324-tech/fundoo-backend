@@ -1,3 +1,6 @@
+/*
+ * Creates and verifies tokens used by the Fundoo authentication flow.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.model.Account;
@@ -32,6 +35,7 @@ public class TokenService {
     private final AccountRepository accounts;
 
     public TokenService(Clock clock, AccountTokenRepository tokens, AccountRepository accounts) {
+        // Store the values needed by the token service.
         this.clock = clock;
         this.tokens = tokens;
         this.accounts = accounts;
@@ -39,15 +43,18 @@ public class TokenService {
 
     @Transactional
     public String issue(Account account, Purpose purpose, Duration lifetime) {
+        // Look up the URL encoder used by this operation.
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        // Persist the record so later requests can read the change.
         tokens.save(new AccountToken(digest(token), account, purpose, clock.instant().plus(lifetime)));
         return token;
     }
 
     @Transactional(readOnly = true)
     public Optional<Long> authenticate(String token) {
+        // Look up the active owner used by this operation.
         if (!validFormat(token)) {
             return Optional.empty();
         }
@@ -56,6 +63,7 @@ public class TokenService {
 
     @Transactional
     public Account consume(String token, Purpose purpose) {
+        // Validate the token and apply the operation that consumes it.
         if (!validFormat(token)) {
             throw invalidToken();
         }
@@ -64,6 +72,7 @@ public class TokenService {
         Account account = accounts.findByIdForUpdate(owner).orElseThrow(this::invalidToken);
         AccountToken entry = tokens.findByDigestAndPurposeAndExpiresAtAfter(digest, purpose, clock.instant())
                 .orElseThrow(this::invalidToken);
+        // Remove the selected record from storage.
         tokens.delete(entry);
         return account;
     }
@@ -77,6 +86,7 @@ public class TokenService {
 
     @Transactional
     public void revokePasswordResetAndSessions(Long accountId) {
+        // Clear outstanding recovery tokens and sessions for the account.
         tokens.revokeForAccount(accountId, List.of(Purpose.RESET, Purpose.SESSION));
     }
 
@@ -85,6 +95,7 @@ public class TokenService {
     }
 
     private String digest(String token) {
+        // Derive the digest used when storing or checking a token value.
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));
             return HexFormat.of().formatHex(hash);
