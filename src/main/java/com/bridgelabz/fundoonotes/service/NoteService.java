@@ -1,3 +1,7 @@
+/*
+ * Coordinates note operations and applies the current use case's rules
+ * before returning API data.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
@@ -22,15 +26,18 @@ public class NoteService {
     private final Clock clock;
 
     public NoteService(NoteRepository notes, Clock clock) {
+        // Store the values needed by the note service.
         this.notes = notes;
         this.clock = clock;
     }
 
     @Transactional
     public View create(Long owner, Write write) {
+        // Prepare the new note from the account and request before saving it.
         String title = title(write);
         String content = content(write);
         validateText(title, content);
+        // Persist the record so later requests can read the change.
         Note note = notes.save(new Note(owner, title, content, color(write, DEFAULT_COLOR), clock.instant()));
         LOG.info("Created note {} for account {}", note.getId(), owner);
         return view(note);
@@ -38,17 +45,20 @@ public class NoteService {
 
     @Transactional(readOnly = true)
     public View get(Long owner, Long id) {
+        // Look up the by ID and owner ID used by this operation.
         return notes.findByIdAndOwnerId(id, owner).map(this::view).orElseThrow(this::notFound);
     }
 
     @Transactional(readOnly = true)
     public List<View> list(Long owner) {
+        // Collect the processed values into the list returned by this operation.
         return notes.findByOwnerIdAndTrashedAndArchivedOrderByPinnedDescUpdatedAtDescIdDesc(owner, false, false)
                 .stream().map(this::view).toList();
     }
 
     @Transactional
     public View update(Long owner, Long id, Write write) {
+        // Load the existing note before applying the fields supplied for the edit.
         Note note = ownedNoteForUpdate(owner, id);
         if (note.isTrashed()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Restore this note before editing it.");
@@ -69,6 +79,7 @@ public class NoteService {
     }
 
     private View view(Note note) {
+        // Convert the stored note and its metadata to the shape returned by the API.
         return new View(note.getId(), note.getTitle(), note.getContent(), note.getColor(), note.isPinned(),
                 note.isArchived(), note.isTrashed(), note.getCreatedAt(), note.getUpdatedAt());
     }
@@ -86,6 +97,7 @@ public class NoteService {
     }
 
     private void validateText(String title, String content) {
+        // Check the note text against the limits enforced by the service.
         if (title.isBlank() && content.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter a note title or some content.");
         }

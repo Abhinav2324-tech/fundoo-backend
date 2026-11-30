@@ -1,3 +1,7 @@
+/*
+ * Exposes HTTP operations for notes and delegates note processing to the
+ * service layer.
+ */
 package com.bridgelabz.fundoonotes.controller;
 
 import com.bridgelabz.fundoonotes.dto.NoteDtos.View;
@@ -15,6 +19,7 @@ public class NoteController {
     private final NoteService notes;
 
     public NoteController(NoteService notes) {
+        // Store the values needed by the note controller.
         this.notes = notes;
     }
 
