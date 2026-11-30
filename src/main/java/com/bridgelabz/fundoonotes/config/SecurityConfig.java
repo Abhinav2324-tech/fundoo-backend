@@ -1,3 +1,7 @@
+/*
+ * Defines the Spring Security filter chain, access policy, and supporting
+ * security beans for the application.
+ */
 package com.bridgelabz.fundoonotes.config;
 
 import com.bridgelabz.fundoonotes.security.BearerFilter;
@@ -27,6 +31,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
     @Bean
     SecurityFilterChain security(HttpSecurity http, TokenService tokens, ObjectMapper json) throws Exception {
+        // Look up the output stream used by this operation.
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())

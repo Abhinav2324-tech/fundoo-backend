@@ -1,3 +1,7 @@
+/*
+ * Turns supported request and service exceptions into consistent HTTP error
+ * responses.
+ */
 package com.bridgelabz.fundoonotes.exception;
 
 import java.util.LinkedHashMap;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail validation(MethodArgumentNotValidException exception) {
+        // Look up the field errors used by this operation.
         Map<String, String> fields = new LinkedHashMap<>();
         exception.getBindingResult().getFieldErrors()
                 .forEach(error -> fields.putIfAbsent(error.getField(), error.getDefaultMessage()));

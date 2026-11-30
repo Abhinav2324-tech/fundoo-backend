@@ -1,3 +1,6 @@
+/*
+ * Coordinates scheduling and state changes for Fundoo note reminders.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.model.Account;
@@ -23,6 +26,7 @@ public class ReminderService {
     public record DueReminder(Long noteId, String key) {}
 
     public ReminderService(NoteRepository notes, AccountRepository accounts, AccountMailer mail, Clock clock) {
+        // Store the values needed by the reminder service.
         this.notes = notes;
         this.accounts = accounts;
         this.mail = mail;
@@ -31,12 +35,14 @@ public class ReminderService {
 
     @Transactional(readOnly = true)
     public List<DueReminder> due() {
+        // Find reminders whose timing and current state make them ready for processing.
         return notes.findDueReminders(clock.instant(), PageRequest.of(0, 100)).stream()
                 .map(note -> new DueReminder(note.getId(), note.getReminderKey())).toList();
     }
 
     @Transactional
     public void deliver(Long noteId, String key) {
+        // Check the reminder's current state before delivering it.
         var now = clock.instant();
         notes.findReminderForUpdate(noteId, key).filter(note -> note.isReminderDue(now)).ifPresent(note -> {
             Account owner = accounts.findById(note.getOwnerId()).orElseThrow();

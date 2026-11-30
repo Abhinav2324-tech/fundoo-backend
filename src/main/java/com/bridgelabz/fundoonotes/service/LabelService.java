@@ -1,3 +1,6 @@
+/*
+ * Manages a user's note labels and applies the rules for changing them.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.dto.LabelDtos.View;
@@ -16,11 +19,13 @@ public class LabelService {
     private final LabelRepository labels;
 
     public LabelService(LabelRepository labels) {
+        // Store the values needed by the label service.
         this.labels = labels;
     }
 
     @Transactional(readOnly = true)
     public List<View> list(Long owner) {
+        // Collect the processed values into the list returned by this operation.
         return labels.findByOwnerIdOrderByNameKeyAsc(owner).stream().map(this::view).toList();
     }
 
@@ -31,6 +36,7 @@ public class LabelService {
 
     @Transactional
     public View rename(Long owner, Long id, String name) {
+        // Look up the label and validate the proposed name before saving the change.
         Label label = ownedLabel(owner, id);
         label.rename(name);
         return save(label);
@@ -38,11 +44,13 @@ public class LabelService {
 
     @Transactional
     public void delete(Long owner, Long id) {
+        // Remove the selected record from storage.
         labels.delete(ownedLabel(owner, id));
     }
 
     @Transactional
     public List<Label> resolveForAssignment(Long owner, Set<Long> ids) {
+        // Resolve the requested label IDs for the account before attaching them to a note.
         if (ids.isEmpty()) {
             return List.of();
         }
@@ -58,7 +66,9 @@ public class LabelService {
     }
 
     private View save(Label label) {
+        // Persist the label after applying the service's validation rules.
         try {
+            // Persist the record so later requests can read the change.
             return view(labels.saveAndFlush(label));
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A label already uses this name.");
@@ -66,6 +76,7 @@ public class LabelService {
     }
 
     private Label ownedLabel(Long owner, Long id) {
+        // Look up the label within the current account's set of labels.
         return labels.findByOwnerIdAndId(owner, id).orElseThrow(this::notFound);
     }
 
