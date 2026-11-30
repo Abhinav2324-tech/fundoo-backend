@@ -1,3 +1,7 @@
+/*
+ * Reads the note spreadsheet format and turns worksheet rows into data that
+ * the import process can validate.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.dto.ImportDtos.RowError;
@@ -25,17 +29,20 @@ public class NoteWorkbook {
 
     public static class InvalidWorkbook extends RuntimeException {
         InvalidWorkbook(String message) {
+            // Store the values needed by the invalid workbook.
             super(message);
         }
     }
 
     @PostConstruct
     void setArchiveLimits() {
+        // Apply archive limits before reading the spreadsheet data.
         ZipSecureFile.setMaxEntrySize(8L * 1024 * 1024);
         ZipSecureFile.setMaxFileCount(100);
     }
 
     public byte[] template() throws IOException {
+        // Scope the input resources to this operation so they are closed afterward.
         try (var workbook = new XSSFWorkbook(); var output = new ByteArrayOutputStream()) {
             var sheet = workbook.createSheet("Notes");
             Row headers = sheet.createRow(0);
@@ -51,6 +58,7 @@ public class NoteWorkbook {
     }
 
     public Rows read(byte[] data) {
+        // Scope the input resources to this operation so they are closed afterward.
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(data))) {
             if (workbook.getNumberOfSheets() == 0) {
                 throw new InvalidWorkbook("The workbook needs a Notes sheet.");
@@ -90,22 +98,26 @@ public class NoteWorkbook {
     }
 
     private void checkHeader(Row row, DataFormatter formatter) {
+        // Check the worksheet columns before applying the row reader to the data.
         if (row == null
                 || !"Title".equalsIgnoreCase(formatter.formatCellValue(row.getCell(0)).strip())
                 || !"Content".equalsIgnoreCase(formatter.formatCellValue(row.getCell(1)).strip())) {
             throw new InvalidWorkbook("The first sheet must start with Title and Content column headers.");
         }
         String colorHeader = formatter.formatCellValue(row.getCell(2)).strip();
+        // Use the comparison result to select the matching case.
         if (!colorHeader.isEmpty() && !"Color".equalsIgnoreCase(colorHeader)) {
             throw new InvalidWorkbook("The optional third column must be named Color.");
         }
     }
 
     private Write readRow(Row row, DataFormatter formatter) {
+        // Collect the cells used to represent one staged note.
         String title = readCell(row.getCell(0), formatter).strip();
         String content = readCell(row.getCell(1), formatter);
         String color = readCell(row.getCell(2), formatter).strip();
         if (title.isBlank() && content.isBlank()) {
+            // Handle the color empty-value check before processing the input.
             if (color.isEmpty()) {
                 return null;
             }
@@ -121,6 +133,7 @@ public class NoteWorkbook {
     }
 
     private String readCell(Cell cell, DataFormatter formatter) {
+        // Read the worksheet cell in the form expected by the note import.
         if (cell != null && (cell.getCellType() == CellType.FORMULA || cell.getCellType() == CellType.ERROR)) {
             throw new IllegalArgumentException("Use cell values without formulas or errors.");
         }

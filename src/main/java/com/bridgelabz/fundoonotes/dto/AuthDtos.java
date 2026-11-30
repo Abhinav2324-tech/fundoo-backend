@@ -1,3 +1,7 @@
+/*
+ * Defines the request and response shapes used by the Fundoo account and
+ * authentication endpoints.
+ */
 package com.bridgelabz.fundoonotes.dto;
 
 import jakarta.validation.constraints.Email;
@@ -8,6 +12,7 @@ public final class AuthDtos {
     private AuthDtos() {
     }
 
+    // The record components define the values carried together by this type.
     public record Register(
             @NotBlank @Size(max = 100) String displayName,
             @NotBlank @Email @Size(max = 254) String email,

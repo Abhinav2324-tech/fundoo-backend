@@ -1,3 +1,6 @@
+/*
+ * Coordinates submission and reporting for spreadsheet-based note imports.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.dto.ImportDtos.RowError;
@@ -23,6 +26,7 @@ public class NoteImportService {
     private final Clock clock;
 
     public NoteImportService(NoteImportRepository imports, NoteWorkbook workbook, NoteService notes, Clock clock) {
+        // Store the values needed by the note import service.
         this.imports = imports;
         this.workbook = workbook;
         this.notes = notes;
@@ -31,6 +35,7 @@ public class NoteImportService {
 
     @Transactional
     public View submit(Long owner, MultipartFile file) {
+        // Validate the workbook submission before recording an import job.
         String filename = filename(file.getOriginalFilename());
         if (!filename.toLowerCase(Locale.ROOT).endsWith(".xlsx") || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a non-empty .xlsx workbook.");
@@ -57,8 +62,10 @@ public class NoteImportService {
 
     @Transactional
     public void importNotes(long id) {
+        // Process the staged rows and record the outcome for the import.
         imports.lockPending(id).ifPresent(pending -> {
             NoteWorkbook.Rows rows;
+            // Scope the input resources to this operation so they are closed afterward.
             try {
                 rows = workbook.read(pending.workbook());
             } catch (NoteWorkbook.InvalidWorkbook invalid) {
@@ -72,11 +79,13 @@ public class NoteImportService {
     }
 
     public void markUnexpectedFailure(long id) {
+        // Record an unexpected processing error in the import job's status.
         imports.finish(id, Status.FAILED, 0, List.of(new RowError(0, "Import failed. Try uploading the workbook again.")),
                 clock.instant());
     }
 
     private String filename(String original) {
+        // Choose the filename to show with the submitted workbook.
         if (original == null) {
             return "";
         }

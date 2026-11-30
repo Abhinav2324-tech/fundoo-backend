@@ -1,3 +1,6 @@
+/*
+ * Processes reminders that have become due and coordinates their delivery.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.config.WorkerConfig;
@@ -22,6 +25,7 @@ public class ReminderWorker {
 
     public ReminderWorker(ReminderService reminders, RabbitTemplate rabbit,
                           @Value("${fundoo.reminders.rabbit-enabled:false}") boolean rabbitEnabled) {
+        // Store the values needed by the reminder worker.
         this.reminders = reminders;
         this.rabbit = rabbit;
         this.rabbitEnabled = rabbitEnabled;
@@ -29,6 +33,7 @@ public class ReminderWorker {
 
     @Scheduled(fixedDelayString = "${fundoo.reminders.poll-interval:PT20S}")
     public void dispatch() {
+        // Check for reminders ready for processing before handing them to the delivery queue.
         for (var reminder : reminders.due()) {
             if (rabbitEnabled) {
                 try {
@@ -45,6 +50,7 @@ public class ReminderWorker {
 
     @RabbitListener(queues = WorkerConfig.REMINDERS, autoStartup = "${fundoo.reminders.rabbit-enabled:false}")
     public void receive(String message) {
+        // Read the queued reminder information and pass it to the delivery service.
         String[] parts = message.split(":", 2);
         if (parts.length != 2) {
             LOG.warn("Discarded a malformed reminder message");
