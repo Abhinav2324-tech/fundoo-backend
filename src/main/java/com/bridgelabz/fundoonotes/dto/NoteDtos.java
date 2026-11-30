@@ -1,3 +1,7 @@
+/*
+ * Defines the API payloads for reading, creating, and updating notes and
+ * their metadata.
+ */
 package com.bridgelabz.fundoonotes.dto;
 
 import jakarta.validation.constraints.Pattern;
@@ -8,6 +12,7 @@ public final class NoteDtos {
     private NoteDtos() {
     }
 
+    // The record components define the values carried together by this type.
     public record Write(
             @Size(max = 200) String title,
             @Size(max = 20000) String content,

@@ -1,3 +1,7 @@
+/*
+ * Represents a saved Fundoo note and the metadata maintained by this use
+ * case.
+ */
 package com.bridgelabz.fundoonotes.model;
 
 import jakarta.persistence.*;
@@ -41,6 +45,7 @@ public class Note {
     }
 
     public Note(Long ownerId, String title, String content, String color, Instant now) {
+        // Store the values needed by the note.
         this.ownerId = ownerId;
         this.createdAt = now;
         edit(title, content, color, now);
