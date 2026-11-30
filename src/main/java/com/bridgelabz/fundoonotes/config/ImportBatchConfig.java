@@ -1,3 +1,7 @@
+/*
+ * Configures the Spring Batch job and steps used to process queued note
+ * imports.
+ */
 package com.bridgelabz.fundoonotes.config;
 
 import com.bridgelabz.fundoonotes.service.NoteImportService;
@@ -15,6 +19,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 public class ImportBatchConfig {
     @Bean
     Job noteImportJob(JobRepository repository, PlatformTransactionManager transactions, NoteImportService imports) {
+        // Look up the long used by this operation.
         Step step = new StepBuilder("importWorkbook", repository).tasklet((contribution, context) -> {
             Long id = contribution.getStepExecution().getJobParameters().getLong("importId");
             imports.importNotes(id);

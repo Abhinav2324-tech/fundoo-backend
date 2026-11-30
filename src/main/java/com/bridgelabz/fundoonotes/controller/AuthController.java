@@ -1,3 +1,7 @@
+/*
+ * Maps account-related HTTP requests to authentication and account service
+ * operations.
+ */
 package com.bridgelabz.fundoonotes.controller;
 
 import com.bridgelabz.fundoonotes.dto.AuthDtos.*;
@@ -22,6 +26,7 @@ public class AuthController {
     private final AuthAttemptGuard attempts;
 
     public AuthController(AuthService auth, TokenService tokens, AuthAttemptGuard attempts) {
+        // Store the values needed by the auth controller.
         this.auth = auth;
         this.tokens = tokens;
         this.attempts = attempts;
@@ -36,6 +41,7 @@ public class AuthController {
     @PostMapping("/verify-email")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void verify(@Valid @RequestBody VerificationRequest request, HttpServletRequest client) {
+        // Look up the remote addr used by this operation.
         attempts.protect(VERIFY_EMAIL, client.getRemoteAddr(), request.email(), () -> {
             if (request.token() != null) {
                 auth.verify(request.token());
@@ -62,6 +68,7 @@ public class AuthController {
     @PostMapping("/reset-password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetPassword(@Valid @RequestBody ResetPassword request, HttpServletRequest client) {
+        // Look up the remote addr used by this operation.
         attempts.protect(RESET_PASSWORD, client.getRemoteAddr(), request.email(), () -> {
             if (request.token() != null) {
                 auth.resetPassword(request.token(), request.password());
@@ -75,6 +82,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public Session login(@Valid @RequestBody Login request, HttpServletRequest client) {
+        // Look up the remote addr used by this operation.
         return attempts.protect(SIGN_IN, client.getRemoteAddr(), request.email(), () -> auth.login(request));
     }
 

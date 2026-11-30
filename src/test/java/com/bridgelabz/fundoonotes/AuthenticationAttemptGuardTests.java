@@ -1,3 +1,7 @@
+/*
+ * Exercises authentication attempt guard behavior and checks the expected
+ * results for the cases in this use case.
+ */
 package com.bridgelabz.fundoonotes;
 
 import static com.bridgelabz.fundoonotes.service.AuthAttemptGuard.Activity.*;
@@ -22,10 +26,12 @@ class AuthenticationAttemptGuardTests {
             new AuthAttemptGuard(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), accountMailer);
 
     private long deliveries() {
+        // Exercise deliveries and check the expected outcome.
         return mail.deliveries(ADMIN, "Fundoo Notes security alert");
     }
 
     private void reject(String email) {
+        // Exercise reject and check the expected outcome.
         var failure = assertThrows(ResponseStatusException.class, () ->
                 guard.protect(SIGN_IN, "source", email, () -> {
                     throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
@@ -35,12 +41,14 @@ class AuthenticationAttemptGuardTests {
 
     @Test
     void passesThroughSuccessfulAuthentication() throws Exception {
+        // Exercise passes through successful authentication and check the expected outcome.
         assertEquals("ok", guard.protect(SIGN_IN, "source", "mira@example.test", () -> "ok"));
         assertEquals(0, deliveries());
     }
 
     @Test
     void doesNotAlertBeforeFiveFailures() throws Exception {
+        // Exercise does not alert before five failures and check the expected outcome.
         for (int count = 0; count < 4; count++) {
             reject("mira@example.test");
         }
@@ -49,6 +57,7 @@ class AuthenticationAttemptGuardTests {
 
     @Test
     void sendsOneAdminAlertWhenThresholdIsReached() throws Exception {
+        // Exercise sends one admin alert when threshold is reached and check the expected outcome.
         for (int count = 0; count < 6; count++) {
             reject("mira@example.test");
         }
@@ -57,6 +66,7 @@ class AuthenticationAttemptGuardTests {
 
     @Test
     void rateLimitsTheSameNormalizedAccountAfterTenFailures() throws Exception {
+        // Exercise rate limits the same normalized account after ten failures and check the expected outcome.
         for (int count = 0; count < 10; count++) {
             reject("mira@example.test");
         }
@@ -66,6 +76,7 @@ class AuthenticationAttemptGuardTests {
 
     @Test
     void keepsDifferentActivitiesIndependent() throws Exception {
+        // Check that the code keeps different activities independent.
         for (int count = 0; count < 10; count++) {
             reject("mira@example.test");
         }

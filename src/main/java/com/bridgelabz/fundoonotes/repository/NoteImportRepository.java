@@ -1,3 +1,7 @@
+/*
+ * Reads and writes note import jobs, staged rows, and import processing
+ * outcomes.
+ */
 package com.bridgelabz.fundoonotes.repository;
 
 import com.bridgelabz.fundoonotes.dto.ImportDtos.RowError;
@@ -29,11 +33,13 @@ public class NoteImportRepository {
     private final ObjectMapper json;
 
     public NoteImportRepository(JdbcTemplate jdbc, ObjectMapper json) {
+        // Store the values needed by the note import repository.
         this.jdbc = jdbc;
         this.json = json;
     }
 
     public long create(long ownerId, String filename, byte[] workbook, Instant createdAt) {
+        // Use a database connection and bind the supplied values to the statement.
         var key = new GeneratedKeyHolder();
         jdbc.update(connection -> {
             var insert = connection.prepareStatement("""
@@ -51,6 +57,7 @@ public class NoteImportRepository {
     }
 
     public Optional<View> find(long ownerId, long id) {
+        // Look up the first used by this operation.
         return jdbc.query("select " + VIEW_FIELDS + " from note_imports where owner_id = ? and id = ?",
                 this::view, ownerId, id).stream().findFirst();
     }
@@ -61,10 +68,12 @@ public class NoteImportRepository {
     }
 
     public List<Long> pendingIds() {
+        // Read the identifiers of jobs waiting to be processed.
         return jdbc.queryForList("select id from note_imports where job_status = 'PENDING' order by id limit 5", Long.class);
     }
 
     public Optional<Pending> lockPending(long id) {
+        // Select a pending import job for processing by the worker.
         return jdbc.query("""
                 select owner_id, workbook from note_imports where id = ? and job_status = 'PENDING' for update
                 """, (result, row) -> new Pending(result.getLong("owner_id"), result.getBytes("workbook")), id)
@@ -72,6 +81,7 @@ public class NoteImportRepository {
     }
 
     public void finish(long id, Status status, int count, List<RowError> errors, Instant now) {
+        // Write the import result and final state back to the job record.
         try {
             jdbc.update("""
                     update note_imports
@@ -84,6 +94,7 @@ public class NoteImportRepository {
     }
 
     private View view(ResultSet row, int index) throws SQLException {
+        // Look up the timestamp used by this operation.
         try {
             Timestamp completed = row.getTimestamp("completed_at");
             return new View(row.getLong("id"), row.getString("filename"), Status.valueOf(row.getString("job_status")),

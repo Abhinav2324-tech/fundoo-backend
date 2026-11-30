@@ -1,3 +1,7 @@
+/*
+ * Builds and sends account-related email messages through the configured
+ * mail service.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import org.slf4j.Logger;
@@ -21,6 +25,7 @@ public class AccountMailer {
     public AccountMailer(JavaMailSender sender, @Value("${fundoo.mail-from}") String from,
                          @Value("${fundoo.web-origin}") String webOrigin,
                          @Value("${fundoo.admin-email:}") String adminEmail) {
+        // Store the values needed by the account mailer.
         this.sender = sender;
         this.from = from;
         this.webOrigin = webOrigin.replaceFirst("/$", "");
@@ -36,6 +41,7 @@ public class AccountMailer {
     }
 
     public void sendSecurityAlert(String activity, String source, int failures, long windowMinutes) {
+        // Handle the admin email empty-value check before processing the input.
         if (adminEmail.isEmpty()) return;
         try {
             sendMessage(adminEmail, "Fundoo Notes security alert",
@@ -58,6 +64,7 @@ public class AccountMailer {
     }
 
     private void sendMessage(String email, String subject, String body) {
+        // Build the outgoing message and pass it to the configured mail sender.
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(email);

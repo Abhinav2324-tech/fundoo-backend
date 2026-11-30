@@ -1,3 +1,7 @@
+/*
+ * Represents a saved Fundoo note and the metadata maintained by this use
+ * case.
+ */
 package com.bridgelabz.fundoonotes.model;
 
 import jakarta.persistence.*;
@@ -60,6 +64,7 @@ public class Note {
     }
 
     public Note(Long ownerId, String title, String content, String color, Instant now) {
+        // Store the values needed by the note.
         this.ownerId = ownerId;
         this.createdAt = now;
         edit(title, content, color, now);
@@ -97,6 +102,7 @@ public class Note {
     }
 
     public void assignLabels(Collection<Label> assigned, Instant now) {
+        // Update the associations for the set of labels supplied to the note.
         labels.retainAll(assigned);
         labels.addAll(assigned);
         touch(now);
@@ -107,6 +113,7 @@ public class Note {
     }
 
     public void scheduleReminder(Instant when, String key, Instant now) {
+        // Store the proposed reminder information on this note.
         reminderAt = when;
         reminderKey = key;
         reminderSentAt = null;
@@ -115,6 +122,7 @@ public class Note {
     }
 
     public boolean isReminderDue(Instant now) {
+        // Compare the reminder state and time with the current time supplied by the caller.
         return !trashed && reminderAt != null && reminderSentAt == null && !reminderAt.isAfter(now)
                 && (reminderRetryAt == null || !reminderRetryAt.isAfter(now));
     }

@@ -1,3 +1,6 @@
+/*
+ * Coordinates creation, delivery, and verification of email one-time codes.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.model.AccountToken.Purpose;
@@ -22,6 +25,7 @@ public class EmailCodeService {
     private final SecureRandom random = new SecureRandom();
 
     public EmailCodeService(Clock clock, JdbcTemplate jdbc, PasswordEncoder passwords) {
+        // Store the values needed by the email code service.
         this.clock = clock;
         this.jdbc = jdbc;
         this.passwords = passwords;
@@ -29,8 +33,10 @@ public class EmailCodeService {
 
     // AuthService holds the account row lock in the same transaction.
     public Optional<String> issue(Long accountId, Purpose purpose) {
+        // Prepare an email code for the account and purpose of this request.
         var now = now();
         var existing = find(accountId, purpose);
+        // Handle the optional value before proceeding with the rest of the operation.
         if (existing.isPresent() && existing.get().resendAfter().isAfter(now)) {
             return Optional.empty();
         }
@@ -45,6 +51,7 @@ public class EmailCodeService {
     }
 
     public boolean consume(Long accountId, Purpose purpose, String code) {
+        // Check the supplied code against its stored value and validity rules.
         var current = find(accountId, purpose).orElse(null);
         if (current == null || !current.expiresAt().isAfter(now()) || current.failures() >= MAX_FAILURES) {
             return false;
@@ -61,10 +68,12 @@ public class EmailCodeService {
     }
 
     public void clear(Long accountId, Purpose purpose) {
+        // Clear the stored code so it cannot be used by a later request.
         jdbc.update("DELETE FROM account_email_codes WHERE account_id = ? AND purpose = ?", accountId, purpose.name());
     }
 
     private Optional<Code> find(Long accountId, Purpose purpose) {
+        // Look up the first used by this operation.
         return jdbc.query("""
                 SELECT code_hash, expires_at, resend_after, failures
                 FROM account_email_codes WHERE account_id = ? AND purpose = ?

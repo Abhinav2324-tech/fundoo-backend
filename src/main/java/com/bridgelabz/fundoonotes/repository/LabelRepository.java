@@ -1,3 +1,6 @@
+/*
+ * Provides account-scoped lookup and persistence operations for labels.
+ */
 package com.bridgelabz.fundoonotes.repository;
 
 import com.bridgelabz.fundoonotes.model.Label;
@@ -9,6 +12,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
 public interface LabelRepository extends JpaRepository<Label, Long> {
+    // This signature is part of the contract implemented by the application layer.
     List<Label> findByOwnerIdOrderByNameKeyAsc(Long ownerId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -1,3 +1,7 @@
+/*
+ * Creates storage used for email verification codes.
+ */
+-- Define the columns and constraints for the account_email_codes table.
 CREATE TABLE account_email_codes (
     account_id BIGINT NOT NULL,
     purpose VARCHAR(20) NOT NULL,

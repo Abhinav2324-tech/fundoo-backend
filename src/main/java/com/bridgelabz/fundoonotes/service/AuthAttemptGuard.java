@@ -1,3 +1,7 @@
+/*
+ * Tracks authentication attempts and applies the configured limits to
+ * repeated requests.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import java.time.Clock;
@@ -29,11 +33,13 @@ public class AuthAttemptGuard {
     private final AccountMailer mail;
 
     public AuthAttemptGuard(Clock clock, AccountMailer mail) {
+        // Store the values needed by the auth attempt guard.
         this.clock = clock;
         this.mail = mail;
     }
 
     public <T> T protect(Activity activity, String source, String email, Supplier<T> action) {
+        // Run this authentication action under the limits tracked for its attempt key.
         String account = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
         Attempts bucket = start(new Key(activity, source, account));
         boolean failed = false;
@@ -50,6 +56,7 @@ public class AuthAttemptGuard {
     }
 
     private synchronized Attempts start(Key key) {
+        // Check the tracked attempt state before allowing another action.
         Attempts bucket = bucketFor(key, clock.instant());
         if (bucket.failures + bucket.inFlight >= LIMIT) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again later.");
@@ -59,6 +66,7 @@ public class AuthAttemptGuard {
     }
 
     private Attempts bucketFor(Key key, Instant now) {
+        // Resolve the attempt bucket that belongs to this request key.
         Attempts bucket = attempts.get(key);
         if (bucket == null || !bucket.expiresAt.isAfter(now)) {
             if (attempts.size() >= MAX_TRACKED) {
@@ -74,6 +82,7 @@ public class AuthAttemptGuard {
     }
 
     private synchronized boolean finish(Activity activity, String source, Attempts bucket, boolean failed) {
+        // Record the outcome so subsequent requests can use the updated attempt state.
         bucket.inFlight--;
         if (!failed) return false;
         bucket.failures++;
