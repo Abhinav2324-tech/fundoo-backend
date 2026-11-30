@@ -1,3 +1,7 @@
+/*
+ * Provides database access for accounts, including lookups used by the
+ * authentication flow.
+ */
 package com.bridgelabz.fundoonotes.repository;
 
 import com.bridgelabz.fundoonotes.model.Account;
@@ -7,6 +11,7 @@ import org.springframework.data.jpa.repository.Lock;
 import java.util.Optional;
 
 public interface AccountRepository extends JpaRepository<Account, Long> {
+    // This signature is part of the contract implemented by the application layer.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Account> findByEmail(String email);
 

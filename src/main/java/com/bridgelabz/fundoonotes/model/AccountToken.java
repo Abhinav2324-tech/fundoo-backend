@@ -1,3 +1,7 @@
+/*
+ * Represents a token record associated with an account and the token's
+ * lifecycle state.
+ */
 package com.bridgelabz.fundoonotes.model;
 
 import jakarta.persistence.*;
@@ -26,6 +30,7 @@ public class AccountToken {
     }
 
     public AccountToken(String digest, Account account, Purpose purpose, Instant expiresAt) {
+        // Store the values needed by the account token.
         this.digest = digest;
         this.account = account;
         this.purpose = purpose;

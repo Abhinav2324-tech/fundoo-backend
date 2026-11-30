@@ -1,3 +1,7 @@
+/*
+ * Captures mail sent by the application so tests can examine messages
+ * without contacting an SMTP server.
+ */
 package com.bridgelabz.fundoonotes;
 
 import java.util.List;
@@ -12,10 +16,12 @@ class TestMailSender extends JavaMailSenderImpl {
 
     @Override
     public void send(SimpleMailMessage... sent) {
+        // Exercise send and check the expected outcome.
         messages.addAll(List.of(sent));
     }
 
     String latestTokenFor(String recipient) {
+        // Exercise latest token for and check the expected outcome.
         return messages.stream().filter(message -> recipient.equals(message.getTo()[0]))
                 .reduce((earlier, later) -> later).orElseThrow()
                 .getText().split("#token=", 2)[1];
@@ -25,6 +31,7 @@ class TestMailSender extends JavaMailSenderImpl {
     static class Configuration {
         @Bean
         TestMailSender testMailSender() {
+            // Exercise mail sender and check the expected outcome.
             return new TestMailSender();
         }
     }

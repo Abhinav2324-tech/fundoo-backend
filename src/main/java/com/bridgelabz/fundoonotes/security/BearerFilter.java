@@ -1,3 +1,7 @@
+/*
+ * Reads bearer credentials from HTTP requests and establishes authentication
+ * when the credentials are accepted.
+ */
 package com.bridgelabz.fundoonotes.security;
 
 import com.bridgelabz.fundoonotes.service.TokenService;
@@ -16,10 +20,12 @@ public class BearerFilter extends OncePerRequestFilter {
     private final TokenService tokens;
 
     public BearerFilter(TokenService tokens) {
+        // Store the values needed by the bearer filter.
         this.tokens = tokens;
     }
 
     public static String readToken(HttpServletRequest request) {
+        // Look up the header used by this operation.
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (header == null || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
             return null;
@@ -30,6 +36,7 @@ public class BearerFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        // Read the credentials for this request before continuing through the filter chain.
         tokens.authenticate(readToken(request)).ifPresent(id -> {
             var context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(id, null, List.of()));
