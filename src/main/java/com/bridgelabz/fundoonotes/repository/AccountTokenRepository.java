@@ -1,3 +1,7 @@
+/*
+ * Provides persistence operations for account tokens and their associated
+ * session or recovery records.
+ */
 package com.bridgelabz.fundoonotes.repository;
 
 import com.bridgelabz.fundoonotes.model.AccountToken;
@@ -11,6 +15,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 public interface AccountTokenRepository extends JpaRepository<AccountToken, String> {
+    // This signature is part of the contract implemented by the application layer.
     @Query("select t.account.id from AccountToken t where t.digest = :digest and t.purpose = :purpose and t.expiresAt > :now")
     Optional<Long> findActiveOwner(String digest, Purpose purpose, Instant now);
 

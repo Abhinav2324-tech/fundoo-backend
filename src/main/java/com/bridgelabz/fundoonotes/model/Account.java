@@ -1,3 +1,7 @@
+/*
+ * Maps a Fundoo user account and its stored authentication information to
+ * the persistence layer.
+ */
 package com.bridgelabz.fundoonotes.model;
 
 import jakarta.persistence.*;
@@ -25,6 +29,7 @@ public class Account {
     }
 
     public Account(String displayName, String email, String passwordHash) {
+        // Store the values needed by the account.
         this.displayName = displayName;
         this.email = email;
         this.passwordHash = passwordHash;

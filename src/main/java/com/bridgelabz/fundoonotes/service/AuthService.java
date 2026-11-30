@@ -1,3 +1,7 @@
+/*
+ * Coordinates Fundoo account operations and applies the authentication rules
+ * available in this use case.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.dto.AuthDtos.Login;
@@ -29,6 +33,7 @@ public class AuthService {
     private final String dummyPassword;
 
     public AuthService(AccountRepository accounts, PasswordEncoder passwords, TokenService tokens, AccountMailer mail) {
+        // Store the values needed by the auth service.
         this.accounts = accounts;
         this.passwords = passwords;
         this.tokens = tokens;
@@ -38,10 +43,12 @@ public class AuthService {
 
     @Transactional
     public void register(Register request) {
+        // Check the registration input and prepare the account for persistence.
         String email = normalizeEmail(request.email());
         String hash = encodePassword(request.password());
         Account account;
         try {
+            // Persist the record so later requests can read the change.
             account = accounts.saveAndFlush(new Account(request.displayName().strip(), email, hash));
         } catch (DataIntegrityViolationException exception) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account already uses this email.");
@@ -52,6 +59,7 @@ public class AuthService {
 
     @Transactional
     public void resendVerification(String email) {
+        // Look up the account and determine whether it is eligible for another verification message.
         accounts.findByEmail(normalizeEmail(email)).filter(account -> !account.isVerified())
                 .ifPresent(this::sendVerification);
     }
@@ -63,6 +71,7 @@ public class AuthService {
 
     @Transactional
     public Session login(Login request) {
+        // Look up the by email used by this operation.
         Account account = accounts.findByEmail(normalizeEmail(request.email())).orElse(null);
         String hash = account == null ? dummyPassword : account.getPasswordHash();
         if (!validPasswordLength(request.password()) || !passwords.matches(request.password(), hash) || account == null) {
@@ -77,19 +86,23 @@ public class AuthService {
 
     @Transactional(readOnly = true)
     public Profile profile(Long id) {
+        // Look up the by ID used by this operation.
         return accounts.findById(id).map(this::toProfile)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in to continue."));
     }
 
     private void sendVerification(Account account) {
+        // Look up the email used by this operation.
         mail.sendVerification(account.getEmail(), tokens.issue(account, Purpose.VERIFICATION, Duration.ofHours(24)));
     }
 
     private String normalizeEmail(String email) {
+        // Use a consistent form of the email address for account lookup.
         return email.strip().toLowerCase(Locale.ROOT);
     }
 
     private String encodePassword(String password) {
+        // Check the password requirements before passing the value to the encoder.
         if (!validPasswordLength(password)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use a password of at most 72 UTF-8 bytes.");
         }
@@ -101,6 +114,7 @@ public class AuthService {
     }
 
     private Profile toProfile(Account account) {
+        // Return the account fields exposed by the profile API.
         return new Profile(account.getId(), account.getDisplayName(), account.getEmail());
     }
 }

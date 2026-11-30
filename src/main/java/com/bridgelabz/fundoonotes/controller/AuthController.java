@@ -1,3 +1,7 @@
+/*
+ * Maps account-related HTTP requests to authentication and account service
+ * operations.
+ */
 package com.bridgelabz.fundoonotes.controller;
 
 import com.bridgelabz.fundoonotes.dto.AuthDtos.*;
@@ -17,6 +21,7 @@ public class AuthController {
     private final TokenService tokens;
 
     public AuthController(AuthService auth, TokenService tokens) {
+        // Store the values needed by the auth controller.
         this.auth = auth;
         this.tokens = tokens;
     }
