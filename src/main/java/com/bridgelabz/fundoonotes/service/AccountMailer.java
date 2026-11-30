@@ -1,3 +1,7 @@
+/*
+ * Builds and sends account-related email messages through the configured
+ * mail service.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +20,7 @@ public class AccountMailer {
 
     public AccountMailer(JavaMailSender sender, @Value("${fundoo.mail-from}") String from,
                          @Value("${fundoo.web-origin}") String webOrigin) {
+        // Store the values needed by the account mailer.
         this.sender = sender;
         this.from = from;
         this.webOrigin = webOrigin.replaceFirst("/$", "");
@@ -41,6 +46,7 @@ public class AccountMailer {
     }
 
     private void sendMessage(String email, String subject, String body) {
+        // Build the outgoing message and pass it to the configured mail sender.
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(email);

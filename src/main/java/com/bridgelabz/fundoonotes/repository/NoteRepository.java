@@ -1,3 +1,7 @@
+/*
+ * Provides persistence operations and queries for the note features
+ * available in this use case.
+ */
 package com.bridgelabz.fundoonotes.repository;
 
 import com.bridgelabz.fundoonotes.model.Note;
@@ -11,6 +15,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface NoteRepository extends JpaRepository<Note, Long> {
+    // This signature is part of the contract implemented by the application layer.
     List<Note> findByOwnerIdAndTrashedAndArchivedOrderByPinnedDescUpdatedAtDescIdDesc(
             Long ownerId, boolean trashed, boolean archived);
 

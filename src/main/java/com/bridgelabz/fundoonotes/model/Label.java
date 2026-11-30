@@ -1,3 +1,6 @@
+/*
+ * Maps a user-owned label and its display name to a persistent record.
+ */
 package com.bridgelabz.fundoonotes.model;
 
 import jakarta.persistence.*;
@@ -23,6 +26,7 @@ public class Label {
     }
 
     public Label(Long ownerId, String name) {
+        // Store the values needed by the label.
         this.ownerId = ownerId;
         rename(name);
     }

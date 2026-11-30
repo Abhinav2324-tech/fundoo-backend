@@ -1,3 +1,7 @@
+/*
+ * Accepts note import requests and exposes the status of submitted import
+ * jobs.
+ */
 package com.bridgelabz.fundoonotes.controller;
 
 import com.bridgelabz.fundoonotes.dto.ImportDtos.View;
@@ -20,6 +24,7 @@ public class NoteImportController {
     private final NoteWorkbook workbook;
 
     public NoteImportController(NoteImportService imports, NoteWorkbook workbook) {
+        // Store the values needed by the note import controller.
         this.imports = imports;
         this.workbook = workbook;
     }
@@ -42,6 +47,7 @@ public class NoteImportController {
 
     @GetMapping("/template")
     public ResponseEntity<byte[]> template() throws IOException {
+        // Return the workbook template as a downloadable HTTP response.
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(NoteWorkbook.CONTENT_TYPE))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"fundoo-notes-template.xlsx\"")
                 .body(workbook.template());

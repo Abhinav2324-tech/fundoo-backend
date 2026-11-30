@@ -1,3 +1,6 @@
+/*
+ * Processes queued spreadsheet imports and records progress and outcomes.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import com.bridgelabz.fundoonotes.repository.NoteImportRepository;
@@ -23,6 +26,7 @@ public class NoteImportWorker {
 
     public NoteImportWorker(NoteImportRepository repository, NoteImportService imports, JobLauncher launcher,
                             Job noteImportJob, @Value("${fundoo.imports.worker-enabled:true}") boolean workerEnabled) {
+        // Store the values needed by the note import worker.
         this.repository = repository;
         this.imports = imports;
         this.launcher = launcher;
@@ -38,6 +42,7 @@ public class NoteImportWorker {
     }
 
     public void processPending() {
+        // Resolve the pending job IDs before handing each job to the import process.
         for (long id : repository.pendingIds()) {
             try {
                 var parameters = new JobParametersBuilder().addLong("importId", id)

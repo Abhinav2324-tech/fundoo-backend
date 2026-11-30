@@ -1,3 +1,7 @@
+/*
+ * Exercises notes API behavior and checks the expected results for the cases
+ * in this use case.
+ */
 package com.bridgelabz.fundoonotes;
 
 import com.bridgelabz.fundoonotes.service.NoteImportWorker;
@@ -35,6 +39,7 @@ class NotesApiTests {
 
     @Test
     void createsReadsAndEditsNotesWithinTheOwnersAccount() throws Exception {
+        // Check that the code creates reads and edits notes within the owners account.
         String owner = authorization("notes-owner@example.com");
         String other = authorization("notes-other@example.com");
         long id = create(owner, "Planning", "Draft agenda");
@@ -59,6 +64,7 @@ class NotesApiTests {
 
     @Test
     void pinsArchivesTrashesRestoresAndPermanentlyDeletes() throws Exception {
+        // Exercise pins archives trashes restores and permanently deletes and check the expected outcome.
         String owner = authorization("notes-lifecycle@example.com");
         long first = create(owner, "First", "");
         long second = create(owner, "Second", "");
@@ -87,6 +93,7 @@ class NotesApiTests {
 
     private org.springframework.test.web.servlet.ResultActions action(long id, String authorization, String action)
             throws Exception {
+        // Exercise action and check the expected outcome.
         String request = json.createObjectNode().put("action", action).toString();
         return mvc.perform(patch("/api/notes/" + id + "/state").header("Authorization", authorization)
                 .contentType("application/json").content(request));
@@ -94,6 +101,7 @@ class NotesApiTests {
 
     @Test
     void managesLabelsAndRestrictsAssignmentsToTheirOwner() throws Exception {
+        // Exercise manages labels and restricts assignments to their owner and check the expected outcome.
         String owner = authorization("labels-owner@example.com");
         String other = authorization("labels-other@example.com");
         long noteId = create(owner, "Labeled note", "");
@@ -127,6 +135,7 @@ class NotesApiTests {
 
     @Test
     void searchesLiteralTextAndCombinesOwnerStatusAndLabelFilters() throws Exception {
+        // Exercise searches literal text and combines owner status and label filters and check the expected outcome.
         String owner = authorization("search-owner@example.com");
         String other = authorization("search-other@example.com");
         long match = create(owner, "October", "Save 100%_off this week");
@@ -155,6 +164,7 @@ class NotesApiTests {
 
     @Test
     void schedulesDeliversOnceAndClearsReminder() throws Exception {
+        // Exercise schedules delivers once and clears reminder and check the expected outcome.
         String email = "reminder-owner@example.com";
         String owner = authorization(email);
         String other = authorization("reminder-other@example.com");
@@ -186,6 +196,7 @@ class NotesApiTests {
 
     @Test
     void importsValidRowsAndReportsWorkbookErrorsPrivately() throws Exception {
+        // Exercise imports valid rows and reports workbook errors privately and check the expected outcome.
         String owner = authorization("import-owner@example.com");
         String other = authorization("import-other@example.com");
         byte[] template = mvc.perform(get("/api/imports/template").header("Authorization", owner))
@@ -193,6 +204,7 @@ class NotesApiTests {
                 .andReturn().getResponse().getContentAsByteArray();
 
         byte[] upload;
+        // Scope the input resources to this operation so they are closed afterward.
         try (var workbook = new XSSFWorkbook(new ByteArrayInputStream(template));
              var output = new ByteArrayOutputStream()) {
             var sheet = workbook.getSheetAt(0);
@@ -223,6 +235,7 @@ class NotesApiTests {
     }
 
     private long create(String authorization, String title, String content) throws Exception {
+        // Exercise create and check the expected outcome.
         String request = json.createObjectNode().put("title", title).put("content", content).toString();
         String response = mvc.perform(post("/api/notes").header("Authorization", authorization)
                         .contentType("application/json").content(request))
@@ -231,6 +244,7 @@ class NotesApiTests {
     }
 
     private String authorization(String email) throws Exception {
+        // Exercise authorization and check the expected outcome.
         var credentials = json.createObjectNode().put("email", email).put("password", "a-long-test-password");
         String registration = credentials.deepCopy().put("displayName", "Notes Test").toString();
         mvc.perform(post("/api/auth/register").contentType("application/json").content(registration))

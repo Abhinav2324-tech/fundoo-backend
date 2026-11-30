@@ -1,3 +1,7 @@
+/*
+ * Exposes the Fundoo label endpoints and delegates changes to the label
+ * service.
+ */
 package com.bridgelabz.fundoonotes.controller;
 
 import com.bridgelabz.fundoonotes.dto.LabelDtos.View;
@@ -15,6 +19,7 @@ public class LabelController {
     private final LabelService labels;
 
     public LabelController(LabelService labels) {
+        // Store the values needed by the label controller.
         this.labels = labels;
     }
 
@@ -37,6 +42,7 @@ public class LabelController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal Long owner, @PathVariable Long id) {
+        // Remove the selected record from storage.
         labels.delete(owner, id);
     }
 }

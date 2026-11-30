@@ -1,3 +1,6 @@
+/*
+ * Stores recently revoked session identifiers for token checks.
+ */
 package com.bridgelabz.fundoonotes.service;
 
 import java.time.Duration;
@@ -16,11 +19,13 @@ public class RevokedSessionCache {
     private final boolean enabled;
 
     public RevokedSessionCache(StringRedisTemplate redis, @Value("${fundoo.redis.enabled:false}") boolean enabled) {
+        // Store the values needed by the revoked session cache.
         this.redis = redis;
         this.enabled = enabled;
     }
 
     public boolean isRevoked(String digest) {
+        // Evaluate the conditions together before returning the decision.
         if (!enabled) {
             return false;
         }
@@ -33,6 +38,7 @@ public class RevokedSessionCache {
     }
 
     public void remember(String digest, Duration lifetime) {
+        // Keep the session identifier and its validity window available for revocation checks.
         if (enabled) {
             try {
                 redis.opsForValue().set(PREFIX + digest, "1", lifetime);

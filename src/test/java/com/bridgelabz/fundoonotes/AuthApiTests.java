@@ -1,3 +1,7 @@
+/*
+ * Exercises auth API behavior and checks the expected results for the cases
+ * in this use case.
+ */
 package com.bridgelabz.fundoonotes;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,6 +27,7 @@ class AuthApiTests {
 
     @Test
     void allowsBothLocalFrontendOriginsAndRejectsOtherOrigins() throws Exception {
+        // Exercise allows both local frontend origins and rejects other origins and check the expected outcome.
         for (String origin : java.util.List.of("http://localhost:5173", "http://127.0.0.1:5173")) {
             mvc.perform(options("/api/auth/register").header("Origin", origin)
                             .header("Access-Control-Request-Method", "POST"))
@@ -35,6 +40,7 @@ class AuthApiTests {
 
     @Test
     void verifiesEmailBeforeLoginAndRevokesSessionOnLogout() throws Exception {
+        // Exercise verifies email before login and revokes session on logout and check the expected outcome.
         String credentials = """
                 {"email":"authentication@example.com","password":"a-good-test-password"}
                 """;
@@ -69,6 +75,7 @@ class AuthApiTests {
 
     @Test
     void returnsValidationFieldsAndRejectsAnonymousRequests() throws Exception {
+        // Check that the code returns validation fields and rejects anonymous requests.
         mvc.perform(post("/api/auth/register").contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.email").exists());
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized())

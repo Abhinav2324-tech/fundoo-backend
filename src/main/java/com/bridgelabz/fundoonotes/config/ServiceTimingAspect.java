@@ -1,3 +1,7 @@
+/*
+ * Measures how long service calls take and logs their duration while leaving
+ * their results unchanged.
+ */
 package com.bridgelabz.fundoonotes.config;
 
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -17,6 +21,7 @@ public class ServiceTimingAspect {
 
     @Around("execution(public * com.bridgelabz.fundoonotes.service.*Service.*(..))")
     public Object measure(ProceedingJoinPoint invocation) throws Throwable {
+        // Take a timestamp before calling the service so the elapsed time can be logged afterward.
         if (!LOG.isDebugEnabled()) {
             return invocation.proceed();
         }
