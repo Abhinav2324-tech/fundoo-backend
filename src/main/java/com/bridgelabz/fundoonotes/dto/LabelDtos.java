@@ -1,3 +1,7 @@
+/*
+ * Defines the API payloads for creating, editing, and displaying note
+ * labels.
+ */
 package com.bridgelabz.fundoonotes.dto;
 
 import jakarta.validation.constraints.NotBlank;
@@ -10,6 +14,7 @@ public final class LabelDtos {
     private LabelDtos() {
     }
 
+    // The record components define the values carried together by this type.
     public record Write(@NotBlank @Size(max = 60) String name) {}
 
     public record View(Long id, String name) {}
