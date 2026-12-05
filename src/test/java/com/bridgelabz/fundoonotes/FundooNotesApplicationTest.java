@@ -1,21 +1,34 @@
 /*
- * Checks that the Fundoo backend starts with its expected application
- * configuration.
+ * Checks the running Spring application and provides an in-memory mail fixture.
  */
 package com.bridgelabz.fundoonotes;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+import java.time.*;
 import java.time.Clock;
+import java.util.*;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest
-class FundooNotesApplicationTests {
+public class FundooNotesApplicationTest {
 
     @Autowired
     ApplicationContext context;
@@ -54,5 +67,31 @@ class FundooNotesApplicationTests {
         // Exercise does not match different passwords and check the expected outcome.
         var encoder = context.getBean(PasswordEncoder.class);
         assertFalse(encoder.matches("different-password", encoder.encode("example-test-passphrase")));
+    }
+
+    public static class TestMailSender extends JavaMailSenderImpl {
+        private final List<SimpleMailMessage> messages = new CopyOnWriteArrayList<>();
+
+        @Override
+        public void send(SimpleMailMessage... sent) {
+            // Exercise send and check the expected outcome.
+            messages.addAll(List.of(sent));
+        }
+
+        public String latestTokenFor(String recipient) {
+            // Exercise latest token for and check the expected outcome.
+            return messages.stream().filter(message -> recipient.equals(message.getTo()[0]))
+                    .reduce((earlier, later) -> later).orElseThrow()
+                    .getText().split("#token=", 2)[1];
+        }
+
+        @TestConfiguration(proxyBeanMethods = false)
+        public static class Configuration {
+            @Bean
+            TestMailSender testMailSender() {
+                // Exercise mail sender and check the expected outcome.
+                return new TestMailSender();
+            }
+        }
     }
 }
